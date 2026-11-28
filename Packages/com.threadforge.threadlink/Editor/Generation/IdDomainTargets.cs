@@ -53,7 +53,7 @@ namespace Threadforge.Threadlink.Editor
             string.IsNullOrEmpty(id) ? null : All.FirstOrDefault(target => target.Id == id);
     }
 
-    /// <summary>Vault field IDs: typed keys for <see cref="VaultFieldSet"/>, generated as <c>VaultFields.Name</c>.</summary>
+    /// <summary>Vault field IDs: typed keys for <see cref="Vault"/>, generated as <c>VaultFields.Name</c> with the entry's stable value.</summary>
     public sealed class VaultFieldsTarget : IIdDomainTarget
     {
         /// <inheritdoc />
@@ -66,7 +66,7 @@ namespace Threadforge.Threadlink.Editor
         public string ClassName => "VaultFields";
 
         /// <inheritdoc />
-        public string Summary => "Vault field IDs: the keys of Vault field sets.";
+        public string Summary => "Vault field IDs: the keys of Vault fields.";
 
         /// <inheritdoc />
         public GeneratedIds.Member Member(IdDomain domain, IdDomain.Entry entry) =>
@@ -75,7 +75,7 @@ namespace Threadforge.Threadlink.Editor
                 Name = entry.Name,
                 Key = entry.Value.ToString(),
                 Type = "global::Threadforge.Threadlink.VaultField",
-                Value = "new global::Threadforge.Threadlink.VaultField(" + GeneratedIds.Quote(GeneratedIds.Identifier(entry.Name)) + ")",
+                Value = "new global::Threadforge.Threadlink.VaultField(" + entry.Value + ")",
                 Summary = string.IsNullOrEmpty(entry.Summary) ? "Vault field " + entry.Name + " (" + domain.name + ")." : entry.Summary,
             };
     }

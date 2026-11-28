@@ -7,6 +7,7 @@ namespace Threadforge.Threadlink.Editor
     using System.Text;
     using UnityEditor;
     using UnityEditor.UIElements;
+    using UnityEngine;
     using UnityEngine.UIElements;
 
     /// <summary>
@@ -90,6 +91,28 @@ namespace Threadforge.Threadlink.Editor
                 property.serializedObject.ApplyModifiedProperties();
             });
             return field;
+        }
+
+        // IMGUI, for inspectors drawn by Odin or other IMGUI editors.
+        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
+        {
+            var guid = property.FindPropertyRelative("guid");
+            var path = property.FindPropertyRelative("path");
+            string current = AssetDatabase.GUIDToAssetPath(guid.stringValue);
+            var scene = string.IsNullOrEmpty(current) ? null : AssetDatabase.LoadAssetAtPath<SceneAsset>(current);
+            EditorGUI.BeginProperty(position, label, property);
+            if (string.IsNullOrEmpty(label.tooltip))
+                label.tooltip = "Scene to load. Add it to the Build Profile.";
+            var chosen = EditorGUI.ObjectField(position, label, scene, typeof(SceneAsset), false);
+            if (chosen != scene)
+            {
+                string chosenPath = chosen != null ? AssetDatabase.GetAssetPath(chosen) : string.Empty;
+                guid.stringValue = string.IsNullOrEmpty(chosenPath) ? string.Empty : new Guid(AssetDatabase.AssetPathToGUID(chosenPath)).ToString("D");
+                path.stringValue = chosenPath;
+            }
+            else if (!string.IsNullOrEmpty(current) && current != path.stringValue)
+                path.stringValue = current;
+            EditorGUI.EndProperty();
         }
     }
 }

@@ -5,6 +5,7 @@ namespace Threadforge.Threadlink.Editor
     using System.Linq;
     using UnityEditor;
     using UnityEditor.UIElements;
+    using UnityEngine;
     using UnityEngine.InputSystem;
     using UnityEngine.InputSystem.Layouts;
     using UnityEngine.UIElements;
@@ -134,6 +135,26 @@ namespace Threadforge.Threadlink.Editor
             });
             return popup;
         }
+
+        // IMGUI, for inspectors drawn by Odin or other IMGUI editors.
+        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
+        {
+            var actions = DextraSettings.Current.Actions;
+            var all = actions == null ? new List<UnityEngine.InputSystem.InputAction>() : actions.ToList();
+            EditorGUI.BeginProperty(position, label, property);
+            if (all.Count == 0)
+                property.stringValue = EditorGUI.TextField(position, label, property.stringValue);
+            else
+            {
+                var choices = new List<GUIContent> { new GUIContent("(None)") };
+                choices.AddRange(all.Select(action => new GUIContent(action.actionMap.name + "/" + action.name)));
+                int index = all.FindIndex(action => action.id.ToString("D") == property.stringValue || action.actionMap.name + "/" + action.name == property.stringValue) + 1;
+                int chosen = EditorGUI.Popup(position, label, index, choices.ToArray());
+                if (chosen != index)
+                    property.stringValue = chosen <= 0 ? string.Empty : all[chosen - 1].id.ToString("D");
+            }
+            EditorGUI.EndProperty();
+        }
     }
 
     /// <summary>A dropdown of the project's action maps for fields marked <see cref="InputMapReferenceAttribute"/>; stores the map ID.</summary>
@@ -158,6 +179,26 @@ namespace Threadforge.Threadlink.Editor
                 property.serializedObject.ApplyModifiedProperties();
             });
             return popup;
+        }
+
+        // IMGUI, for inspectors drawn by Odin or other IMGUI editors.
+        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
+        {
+            var actions = DextraSettings.Current.Actions;
+            EditorGUI.BeginProperty(position, label, property);
+            if (actions == null || actions.actionMaps.Count == 0)
+                property.stringValue = EditorGUI.TextField(position, label, property.stringValue);
+            else
+            {
+                var maps = actions.actionMaps.ToList();
+                var choices = new List<GUIContent> { new GUIContent("(None)") };
+                choices.AddRange(maps.Select(map => new GUIContent(map.name)));
+                int index = maps.FindIndex(map => map.id.ToString("D") == property.stringValue || map.name == property.stringValue) + 1;
+                int chosen = EditorGUI.Popup(position, label, index, choices.ToArray());
+                if (chosen != index)
+                    property.stringValue = chosen <= 0 ? string.Empty : maps[chosen - 1].id.ToString("D");
+            }
+            EditorGUI.EndProperty();
         }
 
         // A bound text field for when there is nothing to choose from yet. A PropertyField here would draw this drawer again.

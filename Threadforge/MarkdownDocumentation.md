@@ -7,7 +7,7 @@
 
 ![Powered by Threadlink. Weaving worlds together.](Threadlink_Banner.png)
 
-**Threadlink** is a Unity framework for the systems every game rebuilds: events, game time and pausing, content loading, scene transitions, input and screens, audio, typed definitions, transactional saves, platform services, deterministic simulation and diagnostics. Each feature is a **subsystem** that Threadlink deploys before the first scene and reaches from anywhere: `Iris.Publish`, `Chronos.Pause`, `Nexus.LoadAsync`, `Aura.Play`, `Dextra.Player`, `Sentinel.Saves`, `Vault.Get`, `Content.LoadAsync`. Your own systems are subsystems too.
+**Threadlink** is a Unity framework for the systems every game rebuilds: events, game time and pausing, content loading, scene transitions, input and screens, audio, typed definitions, transactional saves, platform services, deterministic simulation and diagnostics. Each feature is a **subsystem** that Threadlink deploys before the first scene and reaches from anywhere: `Iris.Publish`, `Chronos.Pause`, `Nexus.LoadAsync`, `Aura.Play`, `Dextra.Player`, `Sentinel.Saves`, `VaultAPI.Get`, `Content.LoadAsync`. Your own systems are subsystems too.
 
 This is the reference for the Threadlink packages, their Editor tooling and their authoring workflows.
 
@@ -26,7 +26,7 @@ This is the reference for the Threadlink packages, their Editor tooling and thei
 ## Where to start
 
 - **New to Threadlink:** [Installation and Project Setup](#installation-and-project-setup), then open the [Showcase](#showcase) from **Threadlink ▸ Workspace ▸ Hub**, then the [Starter Project](#starter-project).
-- **Designers:** [Registering Content](#registering-content) and [Vault: Typed Definitions](#vault-typed-definitions).
+- **Designers:** [Registering Content](#registering-content) and [Vault: Data and Definitions](#vault-data-and-definitions).
 - **Engineers:** [Architecture](#architecture), [Subsystem Access](#subsystem-access) and [Iris](#iris-event-dispatch).
 
 ---
@@ -55,6 +55,7 @@ Threadlink packages declare Unity **6000.6**; the reference project and the star
 | Localization (`com.unity.localization`) | 1.5.14 | Dextra, Starter, Showcase (player-visible text) |
 | Audio, Physics, Physics 2D and UI Elements modules | 1.0.0 | Aura, Dextra, the core's Editor workspace |
 | uGUI (`com.unity.ugui`) | 2.6.0 | Optional: uGUI screens in Dextra |
+| Timeline (`com.unity.timeline`) | 6.6.0 | Optional: Vault markers in the core |
 
 ### Optional packages
 
@@ -62,6 +63,7 @@ Threadlink packages declare Unity **6000.6**; the reference project and the star
 |---|---|
 | Universal or High Definition Render Pipeline (`com.unity.render-pipelines.universal`, `com.unity.render-pipelines.high-definition`), shipped with the Editor | Managed on **Threadlink ▸ Workspace ▸ Rendering**: install, create pipeline assets, choose the default and per-quality-level assets. Without one the project uses the Built-in Render Pipeline. |
 | Steamworks API (`com.unity.steamworks-api`) | Enables the Unity backend of `sentinel.steam`. Import the SDK libraries through **Project Settings ▸ Steamworks**. |
+| Odin Inspector 3 | Optional. Threadlink's drawers work in inspectors Odin draws, and Vault definitions draw through Odin so its attributes work there. See [Odin Inspector](#odin-inspector). |
 | Steamworks.NET (`com.rlabrecque.steamworks.net`) 2024.8.0 or later | Enables the Steamworks.NET backend of `sentinel.steam`. Choose one Steam wrapper per project. |
 
 Integrations compile only when the package they need is installed; no scripting define is needed.
@@ -80,7 +82,7 @@ Threadlink targets .NET Standard 2.1 APIs, uses [UniTask](https://github.com/Cys
 
 ## Installation and Project Setup
 
-Threadlink is a set of Unity packages published on [OpenUPM](https://openupm.com), a scoped registry that the Unity Package Manager installs from with dependencies resolved automatically. All Threadlink packages share one version; this manual describes **4.1.0**.
+Threadlink is a set of Unity packages published on [OpenUPM](https://openupm.com), a scoped registry that the Unity Package Manager installs from with dependencies resolved automatically. All Threadlink packages share one version; this manual describes **5.0.0**.
 
 ### Install with the OpenUPM command-line tool
 
@@ -125,7 +127,7 @@ The core includes **Threadlink ▸ Workspace ▸ Hub**: every package with its d
 
 ### What installing does
 
-Installed subsystems join the session automatically: they register at subsystem registration, deploy before the first scene's Awake and are usable from any script. Nothing is added to scenes. Packages with engineering settings work with defaults until you change them in **Project Settings ▸ Threadlink**. Optional integrations inside a package (Aura scene music with Nexus, screen sounds with Aura, uGUI screens) compile only when the package they need is installed.
+Installed subsystems join the session automatically: they register at subsystem registration, deploy before the first scene's Awake and are usable from any script. Nothing is added to scenes. Packages with engineering settings work with defaults until you change them in **Project Settings ▸ Threadlink**. Optional integrations inside a package (Aura scene music with Nexus, screen sounds with Aura, uGUI screens, Vault markers with Timeline) compile only when the package they need is installed.
 
 Scripts in `Assembly-CSharp` see every Threadlink assembly. Assembly definitions reference the assemblies they use, for example `Threadforge.Threadlink` and `Threadforge.Threadlink.Aura`; add `Unity.ResourceManager` when using Addressables scene IDs.
 
@@ -155,6 +157,7 @@ Every package is also available as a `.tgz` archive. In the Package Manager use 
 | `com.threadforge.threadlink.sentinel` | `.Sentinel` | Accounts, platform capabilities and saves |
 | `com.threadforge.threadlink.sentinel.steam` | `.Sentinel.Steam` | Steam provider |
 | `com.threadforge.threadlink.deterministic` | `.Deterministic` | Fixed point and StatelessRNG |
+| `com.threadforge.threadlink.soap` | `.Soap` | Optional: the ScriptableObject architecture on Vaults ([SOAP](#soap-scriptableobject-architecture)); not part of the whole-framework install |
 | `com.threadforge.threadlink.starter` | `.Starter` | A small complete game ([Starter Project](#starter-project)) |
 | `com.threadforge.threadlink.showcase` | `.Showcase` | A runnable demo for every feature ([Showcase](#showcase)) |
 | `com.threadforge.dependencies.messagepack` | — | MessagePack 3.1.12 runtime, annotations and source generator, used by Sentinel saves |
@@ -230,7 +233,8 @@ Enter Play mode and select a demo on the left.
 | Input | Players, priority claims, action queries, prompts | `dextra` |
 | Screens | UI Toolkit documents as screens on layers | `dextra` |
 | Interaction | An `Interactable` found by an `InteractionSensor` | `dextra` |
-| Vault | Designer assets prepared into immutable values with `Vault.Get` | core |
+| Vault | Authored and Runtime fields: setting, listening, saving and instances; typed definitions prepared with `VaultAPI.Get` | core |
+| SOAP | A variable, an event channel with a listener component, a text binding and a runtime set wired together | `soap` |
 | Saving | Declared save types, slots, conflicts and restoring the previous version | `sentinel` |
 | Platform | Local profiles, capability routing and explicit results | `sentinel` |
 | Deterministic | Order-independent streams, fixed-point arithmetic | `deterministic` |
@@ -257,23 +261,24 @@ Three rules shape every package:
 - **Engineers own code, designers own data.** Composition is code; engineering settings live in Project Settings; designers edit cues, definitions, scene music, screens and tuning, which never select code. SDKs such as Steam stay off until an engineer enables them.
 - **Unity stays authoritative.** Packages build on Unity's Input System, Addressables, AudioSource and AudioMixer, SceneManager, UI Toolkit and UGUI, and the profiler. Addressables keeps its own resource accounting; Threadlink adds request ownership and typed identities, not a second cache.
 
-Operations that can fail report how they failed. Cancellation, partial failure, account changes and interrupted saves have defined outcomes, and [Diagnostics](#diagnostics) records them without changing behavior. Install only what you use: features are separate packages, and integrations between them compile only when both are installed.
+Operations that can fail report how they failed. Cancellation, partial failure, account changes and interrupted saves have defined outcomes, and [Diagnostics](#diagnostics-1) records them without changing behavior. Install only what you use: features are separate packages, and integrations between them compile only when both are installed.
 
 ## Package Layout
 
-Threadlink is nine packages. Every package is named `com.threadforge.threadlink[.feature]`; every public type is in the `Threadforge.Threadlink` namespace, so one `using Threadforge.Threadlink;` reaches the whole framework. Packages follow the Unity package layout: `Runtime/`, optional `Editor/` and integration folders, `Tests/`, `Samples~/`, a changelog and third-party notices.
+Threadlink is ten packages. Every package is named `com.threadforge.threadlink[.feature]`; every public type is in the `Threadforge.Threadlink` namespace, so one `using Threadforge.Threadlink;` reaches the whole framework. Packages follow the Unity package layout: `Runtime/`, optional `Editor/` and integration folders, `Tests/`, `Samples~/`, a changelog and third-party notices.
 
 ### Packages
 
 | Package | Responsibilities |
 |---|---|
-| `com.threadforge.threadlink` | The core: subsystems and the session, Iris events, content loading, Vault definitions, engineering settings, diagnostics, memory toolkits, the source generator, and the Editor workspace with the Hub and Runtime monitor. |
+| `com.threadforge.threadlink` | The core: subsystems and the session, Iris events, content loading, Vault data (with Timeline markers when Timeline is installed), engineering settings, diagnostics, memory toolkits, the source generator, and the Editor workspace with the Hub and Runtime monitor. |
 | `.nexus` | Scene transitions. |
 | `.aura` | Audio; scene music, with a Nexus integration. |
 | `.dextra` | Players and input, screens, interaction; screen sounds (with Aura) and uGUI screens (with uGUI). |
 | `.sentinel` | Accounts, platform capabilities, saves. |
 | `.sentinel.steam` | Steam. |
 | `.deterministic` | Fixed point and StatelessRNG. |
+| `.soap` | Optional: the ScriptableObject architecture on Vaults, with event channels, runtime sets and bindings. |
 | `.starter`, `.showcase` | Samples: a small complete game and a gallery of demos. |
 
 All Threadlink packages share one version. MessagePack comes as `com.threadforge.dependencies.messagepack`.
@@ -281,7 +286,7 @@ All Threadlink packages share one version. MessagePack comes as `com.threadforge
 ### Dependency rules
 
 - Feature packages depend on the core; the core depends on no feature package.
-- Integrations between features (Aura with Nexus, Dextra with Aura, Dextra with uGUI) are assemblies inside the package that compile only when the other package is installed.
+- Integrations between features (Aura with Nexus, Dextra with Aura, Dextra with uGUI, Vault with Timeline) are assemblies inside the package that compile only when the other package is installed.
 - Runtime packages never reference project code. Generated project code (content IDs, subsystem registration) references packages, never the reverse.
 - Diagnostics and the Workspace observe; removing them never changes behavior.
 
@@ -310,7 +315,8 @@ This volume covers authoring in the Unity Editor without writing C#. Engineers d
 | Page | Covers |
 |---|---|
 | [Identifiers and Tombstones](#identifiers-and-tombstones) | How content and other identifiers stay stable through renames, moves and removals. |
-| [Vault: Typed Definitions](#vault-typed-definitions) | The Vault page, field sets, and authoring definitions and variants with inherited overrides. |
+| [Vault: Data and Definitions](#vault-data-and-definitions) | The Vault page, Vaults with Authored and Runtime fields, and typed definitions and variants with inherited overrides. |
+| [SOAP: Wiring Without Code](#soap-wiring-without-code) | With the optional SOAP package: event channels, listeners, bindings that follow a value, and runtime sets. |
 | [Audio Cues](#audio-cues) | Creating cues, scene music, audio zones and screen sounds. |
 | [Input Prompts and Rebinding](#input-prompts-and-rebinding) | Button glyphs, placing prompts, and how players rebind controls. |
 | [Localizing Text](#localizing-text) | String tables for prompts, names and screen text; adding languages. |
@@ -339,6 +345,7 @@ Scenes, input actions, audio categories and platform data (achievements, statist
 
 When the game needs a fixed list of names, such as enemy kinds, spawn points or quest flags, ask for (or create) an **ID domain**: **Create ▸ Threadlink ▸ ID Domain**, or **Threadlink ▸ Workspace ▸ Code Generation ▸ New domain**. Add entries in the Inspector, with an optional description each. Engineers use the generated type in code, and fields of that type become dropdowns in the Inspector.
 
+- Code regenerates a moment after you stop editing (or when you select **Generate now**, if the project generates IDs manually), so typing a name recompiles scripts once.
 - An entry's value is fixed when you add it; renaming it keeps the value, so anything that already uses it keeps working.
 - Removing an entry keeps it as an obsolete tombstone in the code until engineers update the code that uses it. Its value is never reused.
 - Set **Owner** to **Design** for lists designers maintain; the asset then lives in `Design/Identifiers`.
@@ -347,33 +354,67 @@ When the game needs a fixed list of names, such as enemy kinds, spawn points or 
 
 A StatelessRNG domain separates the random numbers of one system from another. Engineers declare domains in code as `StatelessRNG.Domain` values, either with an explicit number or from a name. A domain's value is part of the save and replay format: changing it changes every number drawn under it. Rename a domain's code accessor freely, but keep its value.
 
-## Vault: Typed Definitions
+## Vault: Data and Definitions
 
-**Vault** holds the game's typed definitions. A Vault asset is an authored definition (an enemy's stats, an item, a level's rules) that the game prepares into an immutable runtime value. Engineers create definition types; designers create and tune the assets, and can build **field sets** with no code at all. Definitions are part of the Threadlink core; code reads them with `Vault.Get`.
+**Vault** holds the game's authored data. A **Vault** asset is a set of named, typed fields that designers build without code, one per entity: an enemy, a weapon, a level. Each field is either **Authored**, tuning data the game only reads, or **Runtime**, game state such as an enemy's current health that starts every session at its authored value and changes as the game plays. For data that needs a type of its own, engineers add **typed definitions**, which the game prepares into immutable values. Vault is part of the Threadlink core.
 
 ### The Vault page
 
-**Threadlink ▸ Workspace ▸ Vault** lists every definition in the project, grouped by type. Type in the filter to narrow it by name, type or folder, and select a definition to edit it beside the list. ⚠ marks a definition that needs an authoring migration.
+**Threadlink ▸ Workspace ▸ Vault** lists every Vault and definition in the project, grouped by type. Type in the filter to narrow it by name, type or folder, and select one to edit it beside the list. ⚠ marks a definition that needs an authoring migration; **Migrate All** below the list migrates every marked one.
 
-- **New** creates a definition of any type that has a creation menu entry, beside the selected one (or in `Threadlink User/Design/Definitions`).
-- Right-click a definition to ping, duplicate or delete it. A duplicate gets its own identity.
-- To open a definition on the page, right-click it in the Project window and choose **Threadlink ▸ Open in Vault Page**, or use **Open in Vault Page** in its Inspector's context menu.
+- **New** creates a Vault, or a definition of any type that has a creation menu entry, beside the selected one (or in `Threadlink User/Design/Definitions`).
+- Right-click an entry to ping, duplicate or delete it. A duplicate gets its own identity.
+- To open an asset on the page, right-click it in the Project window and choose **Threadlink ▸ Open in Vault Page**, or use **Open in Vault Page** in its Inspector's context menu.
 
-Edits made in Play mode change the asset and are kept after Play mode ends; the running game keeps the value it already prepared.
+In Play mode, typed definitions can still be edited: the change is kept after Play mode ends, and the running game keeps the value it already prepared. Vaults are read-only in Play mode; their Inspector shows their [live Runtime values](#watching-runtime-values) instead.
 
-### Field sets
+### Vaults
 
-A **field set** is a definition made of named values, for data that does not need its own type: an enemy's damage and portrait, a weapon's range, a level's par time.
+A **Vault** holds the values of one entity, for data that does not need its own type: an enemy's damage, health and portrait, a weapon's range, a level's par time.
 
-1. Create one with **Create ▸ Threadlink ▸ Vault ▸ Field Set**, or **New ▸ Threadlink ▸ Vault ▸ Field Set** on the Vault page.
-2. Add a field, pick its ID from the dropdown and choose its kind: a number, text, true/false, a vector, color or rotation, or a reference to an asset such as a sprite or prefab.
-3. Enter the value.
+1. Create one with **Create ▸ Threadlink ▸ Vault**, or **New ▸ Threadlink ▸ Vault** on the Vault page.
+2. Add a field and pick its ID from the dropdown.
+3. Choose **Authored** or **Runtime** beside it.
+4. Choose its kind with the button beside that: a number, text, true/false, a vector, color or rotation, a reference to an asset such as a sprite or prefab, or a kind the engineering team added. Then enter the value.
 
-The field IDs come from an [ID domain](#your-own-id-domains) that extends **Vault fields**: add an entry there to make a new field available. Each field may appear once in a set. To make a family of similar sets, set a **Parent**: the set inherits every field of its parent, and fields you add replace the inherited ones of the same ID. **Create Typed Variant** in the Inspector makes such a child.
+| Persistence | Use it for | While the game runs |
+| --- | --- | --- |
+| **Authored** | Tuning data: maximum health, damage, a portrait. | Read-only. |
+| **Runtime** | Game state: current health, an unlocked flag, a counter. | Starts at the value you authored and changes as the game sets it. |
+
+A Runtime field's changing value lives in the running game, never in the asset: the asset keeps what you authored, and every Play session and every launch of the game starts from it. Leaving Play mode therefore never leaves a changed Vault behind. Vaults are read-only while the game plays: edit them in Edit mode.
+
+The field IDs come from an [ID domain](#your-own-id-domains) that extends **Vault fields**: add an entry there to make a new field available. The Vault stores each field's permanent value, so renaming the entry in its domain keeps every Vault that uses it. Each field appears once in a Vault. To make a family of similar Vaults, set a **Parent**: the Vault inherits every field of its parent, and fields you add replace the inherited ones of the same ID. **Create Typed Variant** in the Inspector makes such a child. A child that inherits a Runtime field keeps its own runtime value. The game can also give each entity made from one Vault, such as every goblin in a level, its own Runtime values, and it can save Runtime values with the player's game: a save keeps only the values that changed, so a loaded game picks up values you retuned since.
+
+#### Watching Runtime values
+
+In Play mode, a Vault's Inspector, and the Vault page with it, shows **Runtime values (this session)**: each Runtime field's current value, inherited ones included. Fields the game changed are highlighted, with their authored value beside them, and the panel counts the entities with their own values. It refreshes while the game runs. The **Runtime** monitor (**Threadlink ▸ Workspace ▸ Runtime**) lists every changed Vault with its changed values.
+
+#### Setting Runtime fields from a cutscene
+
+A Timeline can set Runtime fields as it plays, such as opening a door or changing a character's mood at a point in a cutscene. This needs the Timeline package.
+
+1. Add **Add Component ▸ Threadlink ▸ Vault Receiver** to a GameObject in the scene and assign the Vault it changes.
+2. In the Timeline window, add a **Threadlink ▸ Vault Track** and bind it to that receiver.
+3. Right-click the track and add a **Threadlink ▸ Vault Marker** where the change happens.
+4. In the marker's Inspector, add a value for each field it sets: pick the field, choose its kind and enter the value.
+
+Markers set Runtime fields only, and only while the game runs: previewing the timeline in Edit mode changes nothing. A value the Vault cannot take, such as one for an Authored field or of another kind, is reported in the Console and the marker's other values still apply. **Retroactive** in the marker's options also applies it when playback starts past it.
+
+#### Passing a Vault from an animation
+
+An animation event can pass a Vault to the game, such as the damage and effects of one attack in an attack animation.
+
+1. Add **Add Component ▸ Threadlink ▸ Vault Animation Events** beside the Animator.
+2. In the animation, add an event, choose the function **ReceiveVault**, and set its **Object** to the Vault. Its string, float and int parameters come along with it.
+
+The engineering team decides what the game does with the Vault it receives.
 
 ### Creating typed definitions
 
-Use the asset creation menu entry the engineering team added for the type (for example **Create ▸ Game ▸ Enemy Definition**), or **New** on the Vault page. A new asset receives a permanent identity and the type's current schema version. Moving or renaming the asset keeps its identity.
+A typed definition is an asset type the engineering team wrote for data with its own rules, such as an enemy type whose health must be positive. The game prepares it into a value that never changes while it plays. Use the asset creation menu entry the engineering team added for the type (for example **Create ▸ Game ▸ Enemy Definition**), or **New** on the Vault page. A new asset receives a permanent identity and the type's current schema version. Moving or renaming the asset keeps its identity.
+
+Some fields hold one of several kinds of data, such as a reward that is coins, an item or an unlock. They show a type button: choose the kind, then fill in its values. Changing the kind keeps the values the two kinds share.
 
 The Inspector shows the identity, schema and authored version. **Validate Vault Asset** checks the asset; a definition that fails validation also fails explicitly when the game prepares it, never silently.
 
@@ -389,9 +430,42 @@ Variants can have variants. A variant whose parent changes schema becomes invali
 
 ### Authoring migrations
 
-When engineers change a definition type, they raise its schema version and write a conversion. Older assets then show a version mismatch. Select them and use **Apply Explicit Authoring Migration** in Edit mode; the Inspector records Undo and restores the asset if conversion fails. Builds never upgrade definitions silently, so migrate every listed asset before building.
+When engineers change a definition type, they raise its schema version and write a conversion. Older assets then show a version mismatch. Select them and use **Apply Explicit Authoring Migration** in Edit mode, or **Migrate All** on the Vault page; each migration records Undo and restores the asset if conversion fails. Builds never upgrade definitions silently, so migrate every listed asset before building.
+
+Vaults have a version too. Version 1 is the field set of Threadlink 4.1: a project that comes from 4.1 sees its field sets marked ⚠ and reading no fields until they are migrated. **Migrate All** converts them: each field keeps its value and becomes an Authored field, keyed by its permanent value from the project's Vault field ID domains. A field set that names a field no ID domain defines is left unchanged and the migration names the field; add it to an ID domain that extends Vault fields and migrate again. Migrate field sets before editing them, and keep text asset serialization (**Project Settings ▸ Editor ▸ Asset Serialization Mode ▸ Force Text**), which the migration reads.
 
 Definition versions are separate from save-file migrations: changing a definition does not change saved games.
+
+## SOAP: Wiring Without Code
+
+With the optional SOAP package installed, you connect parts of the game through assets in the Inspector: a health bar follows the player's health, a door opens when a lever raises an event, a counter shows how many enemies are alive. Each part references the asset in between, never the other part. The engineering side is described in [SOAP: ScriptableObject Architecture](#soap-scriptableobject-architecture).
+
+Nothing you wire this way keeps values between Play sessions: every session starts from what you authored.
+
+### Variables and constants
+
+Variables are the Runtime fields of a [Vault](#vaults): the player's Health, a level's Doors Opened. A field that the engineering team exposes as a **Vault reference** shows a **Constant** or **Vault field** choice: keep a constant, or pick a Vault and its field so the value follows that field.
+
+### Events
+
+1. Create an event channel: **Create ▸ Threadlink ▸ SOAP ▸ Event** for an event without a value, or a typed one such as **Int Event**.
+2. Give the channel to whatever raises it, such as a lever or a trigger. A UnityEvent can also raise it: choose the channel and its **Raise** function.
+3. To react, add **Add Component ▸ Threadlink ▸ SOAP ▸ Event Listener** (or **Int Event Listener** and the others), assign the channel and fill in its **Response**.
+
+In Play mode the channel's Inspector shows its listeners and how often it was raised; a **Raise** button raises an Event by hand.
+
+### Following a value
+
+Add a binding beside what shows the value, from **Add Component ▸ Threadlink ▸ SOAP ▸ Bindings**, assign the Vault and field, and fill in **Changed**:
+
+- **Text Binding** writes any field as text through a **Format**, such as `HP {0}` or `{0:0.0} m/s`, for a label or text component.
+- **Int**, **Float**, **Bool**, **Vector3** and **Object Binding** pass the value itself, such as to a slider or an image.
+
+**Pass On Enable** sets the target when it appears, so it starts up to date.
+
+### Tracking objects
+
+Create **Create ▸ Threadlink ▸ SOAP ▸ GameObject Set** and add **Runtime Set Member** to the objects it tracks, such as every enemy prefab. A member is in the set while it is enabled. In Play mode the set's Inspector lists its members.
 
 ## Audio Cues
 
@@ -551,8 +625,8 @@ Removing or renaming content follows the rules in [Identifiers and Tombstones](#
 ### Adding tunable values without code
 
 1. Add the value's ID to an ID domain that extends **Vault fields** (for example `Damage`).
-2. Create a field set (**Create ▸ Threadlink ▸ Vault ▸ Field Set**), add the field, choose its kind and enter the value.
-3. Tell engineering the field set and the ID, such as `VaultFields.Damage`.
+2. Create a Vault (**Create ▸ Threadlink ▸ Vault**), add the field, choose **Authored** for tuning data or **Runtime** for state the game changes, then choose its kind and enter the value.
+3. Tell engineering the Vault and the ID, such as `VaultFields.Damage`.
 
 ### Tuning a definition
 
@@ -594,12 +668,13 @@ This volume documents every package's API and the contracts behind it.
 | [Dextra](#dextra-input-screens-and-interaction) | Players and input, rebinding, prompts and glyphs, screens and Back, interaction. |
 | [Aura](#aura-audio) | Audio cues, voices, categories, fades, music, scene music and audio zones. |
 | [Sentinel](#sentinel-platform-services) | Accounts, capabilities, providers, saving, cloud sync and invitations. |
-| [Vault Runtime API](#vault-runtime-api) | Typed definitions, generated mapping, variants, field sets and preparation. |
+| [Vault Runtime API](#vault-runtime-api) | Vaults with Authored and Runtime fields, typed definitions, generated mapping, variants and preparation. |
+| [SOAP: ScriptableObject Architecture](#soap-scriptableobject-architecture) | The optional SOAP package: Vault references, event channels, runtime sets and bindings, all session-safe. |
 | [Serialization](#serialization) | Snapshot envelopes, the MessagePack codec and versions. |
 | [Resource Loading](#resource-loading) | Typed content requests, the Content mapping, labels and finding assets by type. |
 | [Deterministic Toolkit](#deterministic-toolkit) | Fixed point and StatelessRNG. |
 | [Memory](#memory) | Native allocation, hashing and inline collections. |
-| [Diagnostics](#diagnostics) | Subsystem reports and the operation log. |
+| [Diagnostics](#diagnostics-1) | Subsystem reports and the operation log. |
 | [Editor Tooling](#editor-tooling) | The Workspace, project setup, the Scenes toolbar, the Runtime monitor, generated IDs, engineering settings, inspector helpers, validators and development tools. |
 | [Performance](#performance) | Measured costs and allocation guidance. |
 | [Engineering Procedures](#engineering-procedures) | Common tasks step by step. |
@@ -680,7 +755,7 @@ public sealed class Wallet : ThreadlinkSubsystem<Wallet>
 | `Lifetime` | Cancelled when the session ends. |
 | `Report(MonitorReport)` | What the Runtime monitor shows. |
 
-Framework subsystems follow the same pattern and expose their API as static methods on the class: `Iris.Publish`, `Chronos.Pause`, `Nexus.LoadAsync`, `Aura.Play`, `Dextra.Player`, `Sentinel.Saves.SaveAsync`, `Vault.Get`. Content loading lives on the core: `Content.LoadAsync`.
+Framework subsystems follow the same pattern and expose their API as static methods on the class: `Iris.Publish`, `Chronos.Pause`, `Nexus.LoadAsync`, `Aura.Play`, `Dextra.Player`, `Sentinel.Saves.SaveAsync`, `VaultAPI.Get`. Content loading lives on the core: `Content.LoadAsync`.
 
 ### The core
 
@@ -690,7 +765,7 @@ Framework subsystems follow the same pattern and expose their API as static meth
 | `Threadlink.IsDeployed`, `Threadlink.Instance` | Deployment state and the current core. |
 | `Threadlink.Lifetime` | Cancelled when the session ends. |
 | `core.Subsystems` | Every subsystem in initialization order, then any that failed. |
-| `Threadlink.Operations`, `Threadlink.BeginOperation` | The session's operation log. See [Diagnostics](#diagnostics). |
+| `Threadlink.Operations`, `Threadlink.BeginOperation` | The session's operation log. See [Diagnostics](#diagnostics-1). |
 | `Threadlink.DeployIsolated()` | A separate core for tests and tools; it becomes current until disposed and starts empty. `core.Add<T>()` boots and initializes a subsystem; one that another uses joins on first use. |
 
 ### Design and engineering
@@ -701,7 +776,7 @@ Framework subsystems follow the same pattern and expose their API as static meth
 | Engineering settings | `ThreadlinkSettings<T>` assets in `Engineering/Configs` or the folder chosen on the Workspace's Configuration page, edited only in **Project Settings ▸ Threadlink**, read-only in the Inspector, preloaded in players | Engineers |
 | Designer data | Assets and scene components: `AudioCue`, `SceneMusic`, `VaultAsset`, screen documents, tuning values | Designers |
 
-Designer data holds values only: it never selects types, services or wiring.
+Designer data holds values and data shapes only: it never selects services or wiring. Where engineers offer a choice of data types, through a `[SerializeReference]` field with `[SerializeReferenceButton]`, designers pick among those types.
 
 ### Asynchronous work
 
@@ -1214,6 +1289,8 @@ public sealed partial class GameSave
 }
 ```
 
+A save can hold the changed Runtime fields of a Vault or Vault instance as a `VaultSnapshot` member, captured with `Capture()` and put back with `Restore()` ([Saving Runtime fields](#saving-runtime-fields)).
+
 ### Saving and loading
 
 ```csharp
@@ -1334,9 +1411,172 @@ Verification uses scripted backends for every capability contract, and clean Mon
 
 ## Vault Runtime API
 
-Vault turns designer-edited assets into immutable values that game code reads. It is part of the core. Designers' side of it is described in [Vault: Typed Definitions](#vault-typed-definitions).
+Vault holds the game's authored data. A `Vault` asset is read as it is, straight from the asset: its Authored fields are read-only tuning data, and its Runtime fields are game state that code sets during the session. Typed definitions prepare into immutable values with `VaultAPI.Get`. Both are part of the core. Designers' side of it is described in [Vault: Data and Definitions](#vault-data-and-definitions).
 
-### Defining a type
+### Vaults
+
+`Vault` (**Create ▸ Threadlink ▸ Vault**) is the container designers build without code: a Unity-serialized dictionary from `VaultField` keys to `VaultValue`s, each value stored with `[SerializeReference]` so it keeps only its own data, and each field marked **Authored** or **Runtime**. Use one per entity. Game code reads the asset as it is, sets its Runtime fields, listens to them and saves them:
+
+```csharp
+[SerializeField] private Vault goblin;
+
+int damage = goblin.Get<int>(VaultFields.Damage);
+if (goblin.TryGet(VaultFields.Portrait, out Sprite portrait))
+    icon.sprite = portrait;
+
+goblin.Set(VaultFields.Health, goblin.Get<int>(VaultFields.Health) - damage);
+```
+
+| API | Behavior |
+| --- | --- |
+| `Get<T>(field)` | The field's current value: its runtime value when a Runtime field has been set this session, otherwise its authored value, from this Vault or the nearest **Parent** that has the field. Throws when none has it or it holds another type. |
+| `TryGet<T>(field, out T)` | The same, returning false instead of throwing. A reference reads as any of its base types, such as `Object` for a sprite. |
+| `Set<T>(field, value)` | Sets a Runtime field for the rest of the session. Throws when no Vault has the field, it is Authored, it holds another type, or no Threadlink session is running. A reference field takes an asset of any type it holds, such as a sprite for an `ObjectReference`. |
+| `TrySet<T>(field, value)` | The same, returning false instead of throwing. |
+| `Reset(field)`, `ResetAll()` | Returns a Runtime field, or every Runtime field of this Vault, to its authored value. |
+| `Subscribe<T>(field, callback)` | Calls the callback whenever the Runtime field changes ([Listening to changes](#listening-to-changes)). |
+| `CreateInstance()` | An entity's own Runtime fields over this Vault's authored data ([Instances](#instances)). |
+| `Capture()`, `Restore(snapshot)` | The changed Runtime fields, for a save, and putting them back ([Saving Runtime fields](#saving-runtime-fields)). |
+| `IsRuntime(field)` | Whether the field is a Runtime field. |
+| `Contains(field)`, `Find(field)` | Whether the Vault or a parent has the field, and its authored `VaultValue`. |
+| `Fields`, `Count` | The fields authored on this Vault, without inherited ones. |
+
+Reads and writes allocate nothing once a Runtime field has been set in the session; the first `Set` of a field creates its runtime value. A read with the wrong type only returns false, and reading a number or vector as `object` is the one read that boxes. Use Vaults from the main thread.
+
+#### Authored and Runtime fields
+
+Authored fields are read-only at runtime by design:
+
+- A Vault has no public API that changes its authored data, and its parent cannot be reassigned from code. `Set` on an Authored field throws.
+- Values expose their data through read-only properties. A built-in kind holds a value type, a string or an object reference, so code that reads it cannot change the asset.
+- The Inspector and the Vault page show Vaults read-only in Play mode.
+- The **Vault** validator warns about a project's own kind that holds a mutable reference type, such as a list. Give such kinds a value type or a read-only collection, and use a Runtime field for state that changes.
+
+Runtime fields are game state. Their runtime values live in `VaultAPI`, the session's Vault subsystem, never in the asset:
+
+- A field's runtime value is created when it is first set, starting from its authored value, and is discarded when the session ends. Each Play session and each launch starts from what designers authored, and leaving Play mode leaves no changed asset behind.
+- Runtime state belongs to the Vault it is set on: a child that inherits a Runtime field keeps its own value, and setting the parent's does not change the child's.
+- Outside a session, such as in Edit mode tools, reads return authored values and `Set` throws.
+- The **Runtime** monitor's Vault entry counts the Vaults and fields changed this session, the instances and the field listeners, and lists each changed Vault with its changed values. In Play mode a Vault's Inspector shows its live Runtime values.
+- In the Editor, fields are named by their generated names in messages and tools (`VaultField.ToString()` returns `Health`); in players a field shows its value.
+
+#### Listening to changes
+
+`Subscribe<T>(field, callback)` calls the callback with the new value whenever a Runtime field changes: set to a different value, reset or restored. Setting a field to the value it already has calls nothing. The subscription ends when its `SubscriptionToken` is disposed, when the owner passed to `Subscribe<T>(field, owner, callback)` is destroyed, or when the session ends, so no listener outlives its session:
+
+```csharp
+private void Start() => goblin.Subscribe<int>(VaultFields.Health, this, ShowHealth);   // ends when this component is destroyed
+
+private void ShowHealth(int health) => label.text = health.ToString();
+```
+
+- `T` is the field's own type, such as `int` for an `Integer` and `Object` for an `ObjectReference`. Subscribing to an Authored field, which never changes, throws, and so does subscribing with another type or outside a session.
+- Listeners run in subscription order. One that throws is logged and the others still run. A listener may set fields, including the one it listens to.
+- A method group allocates its delegate once, when you subscribe; notifying allocates nothing.
+
+To follow every change, subscribe to the `VaultChanged` Iris event: `Iris.Subscribe<VaultChanged>(owner, OnVaultChanged)`. It names the `Vault`, the `Instance` (null for the Vault's own fields) and the `Field`, and is published only while something listens to it.
+
+#### Instances
+
+A Vault's own Runtime fields are shared by everything that reads it. For entities that each need their own state, such as every goblin in a level, create an instance:
+
+```csharp
+private VaultInstance stats;
+
+private void Awake() => stats = goblin.CreateInstance(this);   // ends when this component is destroyed
+
+public void Hit(int damage) => stats.Set(VaultFields.Health, stats.Get<int>(VaultFields.Health) - damage);
+```
+
+A `VaultInstance` has the Vault's read, write, reset, subscribe and save API. Its Authored fields read from the Vault; its Runtime fields start from their authored values, not from the Vault's runtime values, and change only in the instance. It ends when it is disposed, when the owner passed to `CreateInstance(owner)` is destroyed, or when the session ends. After that `IsAlive` is false, reads return authored values and writes are refused. Creating an instance allocates; using it does not.
+
+#### Saving Runtime fields
+
+`Capture()` returns a `VaultSnapshot` of the Runtime fields changed this session, and `Restore(snapshot)` puts them back:
+
+```csharp
+[Save("game", 3)]
+[MessagePackObject]
+public sealed partial class GameSave
+{
+    [Key(0)] public int Coins { get; set; }
+    [Key(1)] public VaultSnapshot Player { get; set; }
+}
+
+await Sentinel.Saves.SaveAsync(0, new GameSave { Coins = coins, Player = player.Capture() });
+
+var loaded = await Sentinel.Saves.LoadAsync<GameSave>(0);
+if (loaded.Succeeded)
+    player.Restore(loaded.Value.Player);
+```
+
+- A snapshot keys each field by its stable integer value, so renaming a field keeps saves readable. Fields at their authored value are left out, so a restored game picks up authored values designers retuned since the save.
+- `Restore` replaces the Runtime fields: fields in the snapshot take its values, the others return to their authored values, and listeners hear each change once. Entries for a field that no longer exists, has become Authored or now holds another type are skipped; the returned `VaultRestoreResult` counts the `Restored` and `Skipped` fields.
+- Saved values are numbers, text, true/false, vectors, colors and rotations (`VaultSnapshot.Supports`). `Capture` throws for a changed field that holds an asset reference: save an ID or an index for it instead.
+- Sentinel saves a `VaultSnapshot` member of a `[Save]` type as plain MessagePack values, with no Unity types ([Serialization](#messagepack-codec)). Other storage can read a snapshot's entries and rebuild one with `Add`.
+
+#### Timeline
+
+With the Timeline package installed, the `Threadforge.Threadlink.Timeline` assembly adds Vault markers ([designer steps](#setting-runtime-fields-from-a-cutscene)):
+
+| Type | Role |
+| --- | --- |
+| `VaultMarker` | A marker holding values for Runtime fields. `ApplyTo(vault)` and `ApplyTo(instance)` set them and return how many applied; a value that cannot be set is logged and the rest still apply. |
+| `VaultTrack` | A marker track bound to a `VaultReceiver`. |
+| `VaultReceiver` | The component that applies markers: to its `Vault`'s own Runtime fields, or to `Instance` when code assigns a live `VaultInstance`. It applies nothing outside a session, so Edit mode previews change nothing. |
+
+```csharp
+receiver.Instance = boss.Stats;   // this cutscene changes the boss's own instance
+```
+
+Markers write typed values, so applying one allocates nothing for value kinds, and listeners hear the changes as from `Set`.
+
+#### Animation events
+
+`VaultAnimationEvents` (**Add Component ▸ Threadlink ▸ Vault Animation Events**, beside an Animator) receives animation events whose function is `ReceiveVault` and whose Object is a Vault, and passes them to its listeners:
+
+```csharp
+private void Start() => GetComponent<VaultAnimationEvents>().Subscribe(this, OnAttack);
+
+private void OnAttack(VaultAnimationEvent attack)
+{
+    int damage = attack.Vault.Get<int>(VaultFields.Damage);
+    string bone = attack.Event.stringParameter;
+}
+```
+
+`VaultAnimationEvent` carries the `Animator`, the `Vault` and the Unity `AnimationEvent` with its other parameters. Subscriptions end with their token, their owner or the component. An event without a Vault is reported as a warning.
+
+#### Kinds and keys
+
+Every kind can be Authored or Runtime.
+
+| Kind (`VaultValue.…`) | Read as |
+| --- | --- |
+| `Integer`, `Long`, `Float`, `Double`, `Boolean`, `Text` | `int`, `long`, `float`, `double`, `bool`, `string` |
+| `Vector2`, `Vector3`, `Vector4`, `Vector2Int`, `Vector3Int`, `Color` | The Unity type of the same name |
+| `Rotation` | `Quaternion` (authored as Euler angles) |
+| `ObjectReference` | The referenced asset, such as a `Sprite`, `AudioCue` or prefab |
+
+A project adds a kind by deriving a `[Serializable]` class from `VaultValue<T>`, or from `VaultValue.Stored<T>` to keep the value as one serialized field. Expose the value only through `Value`, without setters. The kind then appears in the Vault's kind picker:
+
+```csharp
+[Serializable]
+public sealed class DamageRange : VaultValue.Stored<Vector2>
+{
+    public DamageRange() : base(new Vector2(5, 10)) { }
+}
+```
+
+The keys are generated: an [ID domain](#id-domains) that extends **Vault fields** generates `VaultFields.Name`, a `VaultField` holding the entry's stable integer value, so a misspelled field is a compile error. Assets and code store that value, never the name: renaming the entry renames the generated member and keeps every Vault that uses it. Zero is no field. Fields of type `VaultField` show a dropdown of the project's Vault fields.
+
+Being a dictionary, a Vault holds each field once. The **Vault** validator reports a field without an ID or a value, and warns about a field no ID domain defines.
+
+### Typed definitions
+
+A typed definition is an asset type with its own runtime type: use one for data whose values need validation, computing or a fixed shape that code is written against, such as an enemy type whose health must be positive. `VaultAsset<T>` definitions prepare once into an immutable `T` that game code reads, and `VaultVariant<T>` definitions inherit from a parent definition and override some of its values.
+
+#### Defining a type
 
 A definition has two halves: an immutable **runtime type** that game code reads, and an **authoring class** that designers edit. In the short form you write only the authoring class's fields; Threadlink generates the rest:
 
@@ -1396,26 +1636,26 @@ public sealed class EnemyDefinition : VaultAsset<EnemyStats>
 Game code reads the prepared value:
 
 ```csharp
-EnemyStats stats = Vault.Get(enemyDefinition);
+EnemyStats stats = VaultAPI.Get(enemyDefinition);
 ```
 
 | API | Behavior |
 | --- | --- |
-| `Vault.Get(definition)` | The definition's runtime value. It is prepared once, on first use, and shared for the session. |
-| `Vault.Prepare(definition)` | The same value as a `VaultRecord<T>`, with its identity, schema and version. |
+| `VaultAPI.Get(definition)` | The definition's runtime value. It is prepared once, on first use, and shared for the session. |
+| `VaultAPI.Prepare(definition)` | The same value as a `VaultRecord<T>`, with its identity, schema and version. |
 | `BuildRuntime(context)` | Builds the runtime value. Throw to reject invalid data; preparation fails with your message. |
 | `ValidateAuthoring()` | Optional checks that run before every preparation and after a migration. Throw to reject the asset. |
 | `MigrateAuthoring(sourceVersion)` | Converts an asset authored with an older `SchemaVersion`; see below. |
 
-The runtime type must be truly immutable: expose read-only state and copy lists and arrays instead of handing out the asset's own. A prepared value does not change when the asset is edited later. Keep state that changes during play, such as an enemy's current health, in separate objects.
+The runtime type must be truly immutable: expose read-only state and copy lists and arrays instead of handing out the asset's own. A prepared value does not change when the asset is edited later. Keep state that changes during play, such as an enemy's current health, in a Vault's Runtime fields or in your own objects.
 
-Nested serializable data and `[SerializeReference]` polymorphism work as usual in authoring classes; Vault adds no reflection-based serializer.
+Nested serializable data works as usual in authoring classes, and so does `[SerializeReference]` polymorphism: add `[SerializeReferenceButton]` so designers can choose each field's type in the Inspector ([Inspector helpers](#inspector-helpers)). Vault adds no reflection-based serializer. With Odin Inspector installed, definitions draw through Odin, so Odin attributes work in them ([Odin Inspector](#odin-inspector)).
 
-### Preparation
+#### Preparation
 
 Preparing a definition checks its schema and version, that its identity is set and unique, and that variants do not form a cycle. Any failure throws, naming the asset; nothing is silently skipped. A definition whose authored version differs from its type's `SchemaVersion` fails until it is migrated.
 
-### Variants
+#### Variants
 
 A variant inherits its values from a parent asset of the same runtime type and overrides some of them. In the short form, declare an empty `partial` class:
 
@@ -1447,39 +1687,138 @@ public sealed class EnemyVariant : VaultVariant<EnemyStats>
 
 A variant must have its parent's schema and version. `VaultOverride<T>.Resolve` returns the inherited value while the override is disabled; `Reset` disables it again. The Inspector shows where each value comes from along the parent chain, and **Inherit** disables one override.
 
-### Authoring versions
+#### Authoring versions
 
 A new asset gets a permanent identity (a GUID) and its type's current `SchemaVersion`; moving or renaming it keeps both. When you change an authoring class's fields:
 
 1. Raise `SchemaVersion`.
 2. Override `MigrateAuthoring(sourceVersion)` to convert fields from each older version.
-3. Have designers run **Apply Explicit Authoring Migration** on the listed assets in Edit mode (the Workspace's Vault page lists them). It records Undo and restores the asset if the conversion throws.
+3. Have designers run **Apply Explicit Authoring Migration** on the listed assets in Edit mode, or **Migrate All** on the Workspace's Vault page, which lists them. Each migration records Undo and restores the asset if the conversion throws.
+
+`Vault` itself is at version 2. Version 1 is the Threadlink 4.1 field set (`VaultFieldSetAsset`), whose assets now load as Vaults that fail validation until migrated; the migration converts each field to an Authored field keyed by its stable value, resolved through the project's Vault field ID domains and their ledger ([Migrations](#authoring-migrations)).
 
 Players never upgrade definitions on their own, so migrate every asset before building. Authoring versions are unrelated to save-file versions ([Serialization](#versions-and-migrations)).
 
-### Field sets
+`VaultContext`, `VaultRecord<T>`, `IVaultSource<T>` and `VaultOverride<T>` are public for tools and tests.
 
-`VaultFieldSetAsset` (**Create ▸ Threadlink ▸ Vault ▸ Field Set**) is a definition designers build without code: a list of fields, each a generated `VaultFields` key with a typed value. Its runtime value is a `VaultFieldSet`:
+## SOAP: ScriptableObject Architecture
 
-```csharp
-VaultFieldSet goblin = Vault.Get(goblinFields);
-int damage = goblin.Get<int>(VaultFields.Damage);
-if (goblin.TryGet(VaultFields.Portrait, out Sprite portrait))
-    icon.sprite = portrait;
+`com.threadforge.threadlink.soap` is an optional package for projects that connect game logic through assets in the Inspector, the ScriptableObject architecture pattern (SOAP). It is built on Vaults: a Vault's Runtime fields are the variables, and the package adds references, event channels, runtime sets and components that wire them without code. Designers' side of it is described in [SOAP: Wiring Without Code](#soap-wiring-without-code).
+
+### When to use it
+
+SOAP suits connections between parts that should not reference each other: a health bar that follows the player's health, a door that opens when a lever's event is raised, a spawner that counts the enemies alive. Each part references the asset in between, so scenes and prefabs stay independent and designers rewire them in the Inspector.
+
+Systems with logic and lifetimes of their own, such as saving, loading or audio, are subsystems ([Architecture](#architecture)). The two mix freely: a subsystem can raise a channel or set a Vault field, and a listener component can call a subsystem.
+
+Two classic SOAP problems do not arise:
+
+- **State that outlives a Play session.** Assets keep no runtime state. Vault Runtime fields, channel listeners and runtime set members live in the session and are discarded when it ends, so every Play session and every launch starts from what was authored, with or without a domain reload.
+- **One asset per variable.** The variables are fields of a Vault, one Vault per entity, so a character's health, mana and gold are three fields of one asset.
+
+### Install
+
+```bash
+openupm add com.threadforge.threadlink.soap
 ```
 
-| Kind | Read as |
+The package is opt-in: installing the whole framework from the Hub leaves it out, and the Hub lists it to install on its own. It depends on the core only.
+
+### Variables
+
+A variable is a Runtime field of a Vault: it starts every session at its authored value, changes with `Set`, notifies its listeners and can be saved ([Vaults](#vaults-1)). Authored fields are constants that never change at runtime. An entity that needs its own copy, such as each enemy, uses a [Vault instance](#instances).
+
+### References
+
+`VaultReference<T>` is a serialized field that designers set to either a constant or a field of a Vault:
+
+```csharp
+[SerializeField] private VaultReference<float> speed = new VaultReference<float>(5f);
+
+private void Update() => transform.position += transform.forward * (speed.Value * Time.deltaTime);
+```
+
+| API | Behavior |
 | --- | --- |
-| Integer, Long, Float, Double, Boolean, Text | `int`, `long`, `float`, `double`, `bool`, `string` |
-| Vector2, Vector3, Vector4, Vector2Int, Vector3Int, Color | The Unity type of the same name |
-| Rotation | `Quaternion` (authored as Euler angles) |
-| Object | The referenced asset, such as a `Sprite`, `AudioCue` or prefab |
+| `Value`, implicit conversion to `T` | The constant, or the Vault field's current value. Throws when the Vault is missing or has no such value. |
+| `TryGet(out T)` | The same, returning false instead of throwing. |
+| `TrySet(value)` | Sets the referenced Runtime field. False for a constant, an Authored field, or a value the Vault cannot take. |
+| `Subscribe(callback)`, `Subscribe(owner, callback)` | Calls the callback whenever the referenced Runtime field changes. A constant or an Authored field never changes, so the token does nothing. |
+| `IsConstant`, `Vault`, `Field` | What the reference reads. |
 
-The keys are generated: an [ID domain](#id-domains) that extends **Vault fields** generates `VaultFields.Name` (a `VaultField`), so a misspelled field is a compile error. A key is the entry's name in PascalCase.
+A reference to an asset field can use a derived type, such as `VaultReference<Sprite>` for a field holding a sprite.
 
-A set can name a **Parent** set: it inherits every parent field, and its own fields add to or replace them. A field may appear once per set. `Get` throws when the field is missing or holds another type; `TryGet` returns false; `Contains` and `Count` describe the set. The **Vault** validator warns about a field no ID domain defines. Tools and tests edit sets with `Set(field, value)` and `Remove(field)`.
+### Event channels
 
-`VaultContext`, `VaultRecord<T>`, `IVaultSource<T>` and `VaultOverride<T>` are public for tools and tests.
+An event channel is an asset that code and components raise and listen to without referencing each other.
+
+| Asset (**Create ▸ Threadlink ▸ SOAP ▸**) | Carries |
+| --- | --- |
+| `VaultEvent` (**Event**) | Nothing |
+| `VaultIntEvent`, `VaultFloatEvent`, `VaultBoolEvent`, `VaultStringEvent`, `VaultVector3Event`, `VaultObjectEvent` | An `int`, `float`, `bool`, `string`, `Vector3` or asset |
+
+```csharp
+[SerializeField] private VaultIntEvent damaged;
+
+private void Start() => damaged.Subscribe(this, OnDamaged);   // ends when this component is destroyed
+
+public void Hit(int amount) => damaged.Raise(amount);
+```
+
+- `Raise` calls every listener in subscription order and allocates nothing. A listener that throws is logged and the others still run. Outside a session there are no listeners, so raising does nothing.
+- `Subscribe(callback)` and `Subscribe(owner, callback)` return a `SubscriptionToken`; a subscription ends with its token, its owner or the session. Listening outside a session throws.
+- `ListenerCount` and `RaisedCount` describe the current session. In Play mode the channel's Inspector shows them, with a **Raise** button for a `VaultEvent`.
+- `VaultEventRaised` is published through Iris for every raise while something subscribes to it, for tools and logs.
+
+For a project's own type, derive a sealed channel and, for a listener component, a sealed listener:
+
+```csharp
+[CreateAssetMenu(menuName = "Game/Damage Event")]
+public sealed class DamageEvent : VaultEvent<Damage> { }
+
+public sealed class DamageListener : VaultEventListener<Damage, DamageEvent> { }
+```
+
+Listener components (**Add Component ▸ Threadlink ▸ SOAP ▸ Event Listener**, or the typed **Int Event Listener** and others) call their **Response** UnityEvent while enabled. Their `Channel` and `Response` are also available to code.
+
+### Runtime sets
+
+A runtime set is an asset that tracks live objects of one kind, such as every enemy in the level, so systems read them without finding them.
+
+```csharp
+public sealed class Enemy : MonoBehaviour
+{
+    [SerializeField] private EnemySet set;
+    private void OnEnable() => set.Add(this);
+    private void OnDisable() => set.Remove(this);
+}
+
+[CreateAssetMenu(menuName = "Game/Enemy Set")]
+public sealed class EnemySet : VaultRuntimeSet<Enemy> { }
+```
+
+| API | Behavior |
+| --- | --- |
+| `Add(member)`, `Remove(member)` | Adds or removes a member; false when it is already in the set, or not in it. `Add` returns false outside a session. |
+| `Count`, `this[index]`, `Contains(member)` | The members in the order they were added. Reading allocates nothing; to remove members while going through the set, go from the last index down. |
+| `Clear()` | Removes every member. |
+
+`GameObjectRuntimeSet` (**Create ▸ Threadlink ▸ SOAP ▸ GameObject Set**) with the **Runtime Set Member** component tracks GameObjects with no code. Members live in the session, so every session starts empty; in Play mode the set's Inspector lists them.
+
+### Bindings
+
+Binding components follow one field of a Vault while enabled and pass its value to a UnityEvent whenever it changes, such as a health bar's fill or a label's text:
+
+| Component (**Add Component ▸ Threadlink ▸ SOAP ▸ Bindings ▸**) | Passes |
+| --- | --- |
+| **Int**, **Float**, **Bool**, **Vector3**, **Object Binding** | The field's value, of the field's own type (`Object` for an asset) |
+| **Text Binding** | Any field as text, through a **Format** such as `HP {0}` or `{0:0.0} m/s`; assets pass their name |
+
+**Pass On Enable** passes the current value when the component is enabled, so the target starts up to date. An Authored field is passed once, since it never changes. Code can assign `Instance` to follow one entity's `VaultInstance` instead of the Vault. For a project's own kind, derive a sealed `VaultBinding<T>`.
+
+### Diagnostics
+
+The Runtime monitor's **SOAP** entry lists the channels and runtime sets used this session, with each channel's listeners and raises and each set's members ([Diagnostics](#diagnostics-1)).
 
 ## Serialization
 
@@ -1520,7 +1859,7 @@ var schema = new SnapshotSchema<Progress>(
     value => { if (value.Score < 0) throw new ArgumentException("Invalid snapshot."); });
 ```
 
-`[Save]` types need only `[MessagePackObject]` and `[Key]`: the bundled source generator creates their formatters, which Sentinel's standard resolver finds, so IL2CPP needs no runtime code generation. For custom schemas use the generator with an explicit resolver as above. Keep `[Key]` indices stable: add new members with new keys and never reuse a removed key. Assembly definitions that override references list `MessagePack.dll` and `MessagePack.Annotations.dll` as precompiled references.
+`[Save]` types need only `[MessagePackObject]` and `[Key]`: the bundled source generator creates their formatters, which Sentinel's standard resolver finds, so IL2CPP needs no runtime code generation. For custom schemas use the generator with an explicit resolver as above. `SentinelResolver.Instance`, the resolver Sentinel's saves use, adds Threadlink's own formatters, such as the one for `VaultSnapshot` members, to the standard resolver; include it in a custom schema that holds Vault snapshots. Keep `[Key]` indices stable: add new members with new keys and never reuse a removed key. Assembly definitions that override references list `MessagePack.dll` and `MessagePack.Annotations.dll` as precompiled references.
 
 Map Unity value types (vectors, colors and similar) to plain fields in the snapshot type; this keeps saves independent of engine types. Projects that prefer MessagePack's own Unity formatters can add the upstream MessagePack-CSharp Unity package from its Git URL.
 
@@ -1916,6 +2255,22 @@ The **Scenes** dropdown in the main toolbar lists every scene the game can load:
 | --- | --- |
 | `[MinMaxRange(min, max)]` on a `Vector2` or `Vector2Int` | A range slider with editable ends; x is the low end, y the high end. |
 | `AnimatorHash` | A name field. Code passes the hash to Animator methods: `animator.SetFloat(speed, value)`. |
+| `[SerializeReferenceButton]` on a `[SerializeReference]` field or list | A type picker: a searchable button that shows the current type and offers None and every concrete `[Serializable]` class that fits the field and is compiled into players. The chosen type's fields show beneath it. Changing the type keeps the values of fields both types have. `ManagedReferenceTypes` gives tools the same list and assignment. |
+
+```csharp
+[SerializeReference, SerializeReferenceButton]
+public List<IReward> Rewards = new List<IReward>();
+```
+
+### Odin Inspector
+
+Threadlink works with [Odin Inspector](https://odininspector.com) installed:
+
+- Every Threadlink property drawer, such as content IDs, scene references, audio categories, input actions and maps, Vault fields and values, `[MinMaxRange]`, `AnimatorHash` and `[SerializeReferenceButton]`, draws in UI Toolkit and in IMGUI, so it works in inspectors Odin draws.
+- Vault definitions draw their fields through Odin, so Odin attributes such as `[ShowIf]`, `[Button]` and `[InlineEditor]` work in definitions. Threadlink's identity, validation, migration and variant tools stay above them. Vault assets keep Unity's inspector, which draws their Unity-serialized dictionary.
+- Engineering settings pages in Project Settings, ID domains and Threadlink's Workspace draw with Unity's UI Toolkit and ignore Odin attributes.
+
+Odin also offers its own picker for `[SerializeReference]` fields; `[SerializeReferenceButton]` works with or without it.
 
 ### Runtime monitor
 
@@ -1942,7 +2297,14 @@ Threadlink generates typed ID classes into `Assets/Threadforge/Threadlink User/E
 
 Generated classes compile into the assembly definition that owns the folder, `Threadlink.User.Generated` after **Set Up Project** ([Set up the project](#set-up-the-project)). Before writing, generation gives the folder that assembly when no assembly definition compiles it, and adds the installed Threadlink runtime assemblies the owning definition lacks. `ProjectSetup.SetUp()` and `ProjectSetup.Problems()` do the same from scripts.
 
-Generation runs automatically when a scene, input actions asset, ID domain or engineering setting changes, or when the Build Profile scene list changes; **Threadlink ▸ Generate IDs** runs it on demand. The Workspace's **Code Generation** page lists every generator with its source, output and ID counts, and opens each source. Names become PascalCase identifiers (`first-chest` becomes `FirstChest`). Each member keeps a stable key (a GUID for scenes and input, the name for categories and achievements) recorded in a `.ids.json` ledger beside the class. When a key disappears, its member stays as an `[Obsolete]` tombstone, so code that still uses it warns instead of breaking; see [Identifiers and Tombstones](#identifiers-and-tombstones). Never edit generated classes or ledgers by hand, and keep them under version control.
+Generation follows changes to scenes, input actions assets, ID domains, engineering settings, Addressables and the Build Profile scene list. **Regenerate** on the Code Generation page decides when it runs:
+
+| Mode | Behavior |
+| --- | --- |
+| Automatic (default) | Once edits settle: after **After (seconds)** without further changes (2 by default), and not while a text field is being edited, scripts compile, assets import or the Editor plays. Typing an entry name therefore recompiles once, when you stop. |
+| Manual | Only when you select **Generate all**, **Threadlink ▸ Generate IDs** or **Generate now** in an ID domain's Inspector. The page and the ID domain Inspector show when changes are pending. |
+
+The choice is your preference for the project, stored in `UserSettings/EditorUserSettings.asset`. Each generation pass imports its files together, so scripts compile once. `GeneratedIds.Mode`, `Delay`, `Pending`, `Request()` and `GenerateAll()` give tools the same control. The Workspace's **Code Generation** page lists every generator with its source, output and ID counts, and opens each source. Names become PascalCase identifiers (`first-chest` becomes `FirstChest`). Each member keeps a stable key (a GUID for scenes and input, the name for categories and achievements) recorded in a `.ids.json` ledger beside the class. When a key disappears, its member stays as an `[Obsolete]` tombstone, so code that still uses it warns instead of breaking; see [Identifiers and Tombstones](#identifiers-and-tombstones). Never edit generated classes or ledgers by hand, and keep them under version control.
 
 A package adds a generator by implementing `IIdGenerator` in an Editor assembly; Threadlink finds it with `TypeCache` and calls `GeneratedIds.Write(className, summary, members)` (or `WriteEnum` for an enumeration). Implement `Title`, `Source`, `Outputs` and `OpenSource` to describe it on the Code Generation page.
 
@@ -2064,10 +2426,10 @@ Diagnostics, Editor Mono, same machine, Unity 6000.6.9f1, 101 samples after warm
 1. Declare the runtime type as an empty `public sealed partial class`.
 2. Derive a `partial` authoring class from `VaultAsset<T>` with the serialized fields designers edit; Threadlink generates the runtime type's properties and `BuildRuntime` ([Vault Runtime API](#defining-a-type)). Write `BuildRuntime` yourself when values need validation or computing.
 3. For variants, add an empty `partial` class deriving from `VaultVariant<T>`.
-4. Add a `CreateAssetMenu` entry for designers; read values with `Vault.Get(definition)`.
+4. Add a `CreateAssetMenu` entry for designers; read values with `VaultAPI.Get(definition)`.
 5. When the layout changes, raise `SchemaVersion` and implement `MigrateAuthoring`.
 
-Values that need no type of their own go in a field set, which designers build without code ([Field sets](#field-sets-1)).
+Values that need no type of their own go in a Vault, which designers build without code ([Vaults](#vaults-1)); its Runtime fields hold state the game changes.
 
 ### Adding a save type
 
@@ -2123,7 +2485,7 @@ Entries appear only when their package is installed.
 |---|---|---|
 | **Threadlink ▸ Workspace** | core | Opens the Workspace on the last page used (the Hub the first time; the Runtime page in Play mode). |
 | **Threadlink ▸ Runtime Monitor** | core | Opens the workspace on the Runtime monitor. |
-| **Threadlink ▸ Generate IDs** | core | Regenerates `GameScenes`, `GameInput`, `AudioCategories`, the platform IDs (`Achievements`, `Statistics`, `Leaderboards`, `Products`) and the ID domains; also runs automatically when their sources change. See [Generated IDs](#generated-ids-1). |
+| **Threadlink ▸ Generate IDs** | core | Regenerates `GameScenes`, `GameInput`, `AudioCategories`, the platform IDs (`Achievements`, `Statistics`, `Leaderboards`, `Products`) and the ID domains. Sources also regenerate them once edits settle, or only through this command in Manual mode. See [Generated IDs](#generated-ids-1). |
 | **Threadlink ▸ Content Mapping** | core | Opens the Workspace's Content page: tick the Addressables entries to map, then Apply. |
 | **Assets ▸ Threadlink ▸ Map for Loading by ID** | core | Maps the selected addressable assets, as ticking them on the Content page does. |
 | **Assets ▸ Threadlink ▸ Open in Vault Page** | core | Opens the selected definition on the Workspace's Vault page; also in a definition's Inspector context menu. |
@@ -2140,7 +2502,9 @@ Under **Assets ▸ Create ▸ Threadlink**:
 |---|---|---|
 | **Aura ▸ Audio Cue** | `aura` | An `AudioCue`. |
 | **ID Domain** | core | An `IdDomain`. |
-| **Vault ▸ Field Set** | core | A `VaultFieldSetAsset`: named values designers author without code. |
+| **Vault** | core | A `Vault`: named Authored and Runtime values designers author without code, one per entity. |
+| **SOAP ▸ Event**, **Int Event**, **Float Event**, **Bool Event**, **String Event**, **Vector3 Event**, **Object Event** | soap | Event channels ([SOAP](#event-channels)). |
+| **SOAP ▸ GameObject Set** | soap | A runtime set of GameObjects. |
 | **Dextra ▸ Input Glyphs** | `dextra` | An `InputGlyphs`: button images by device family and control. |
 | **Starter ▸ Starter Content** | `starter` | The starter's designer data. |
 | **Starter ▸ Level Definition** | `starter` | A starter level definition. |
@@ -2149,7 +2513,7 @@ Other definition assets are game-defined types; their creation entries come from
 
 ### Components
 
-Under **Add Component ▸ Threadlink**: **Aura ▸ Scene Music**, **Aura ▸ Audio Zone**, **Dextra ▸ Screen Sounds** (with Aura), **Dextra ▸ Input Prompt** (with uGUI) and **Dextra ▸ Interaction Sensor**.
+Under **Add Component ▸ Threadlink**: **Aura ▸ Scene Music**, **Aura ▸ Audio Zone**, **Dextra ▸ Screen Sounds** (with Aura), **Dextra ▸ Input Prompt** (with uGUI), **Dextra ▸ Interaction Sensor**, **Vault Animation Events** and **Vault Receiver** (with Timeline). With SOAP: **SOAP ▸ Event Listener** and the typed listeners, **SOAP ▸ Runtime Set Member**, and **SOAP ▸ Bindings ▸ Text**, **Int**, **Float**, **Bool**, **Vector3** and **Object Binding**. With Timeline installed, the Timeline window adds **Threadlink ▸ Vault Track** and **Threadlink ▸ Vault Marker**.
 
 The main toolbar's **Scenes** dropdown opens any Build Profile or Addressables scene.
 
@@ -2176,9 +2540,15 @@ The main toolbar's **Scenes** dropdown opens any Build Profile or Addressables s
 | **Tombstone** | A removed identifier kept as an `[Obsolete]` member so existing data and code still resolve (see [Identifiers and Tombstones](#identifiers-and-tombstones)). |
 | **Claim** | A held right: a scene hold, an input map claim, a screen's input block or a Chronos pause, released by disposing it. |
 | **Transition** | A Nexus operation that prepares a scene before presenting it and keeps the previous scene if preparation fails. |
-| **Definition** | An authored asset prepared into an immutable runtime value (see [Vault: Typed Definitions](#vault-typed-definitions)). |
+| **Vault** | A designer-built asset of named, typed fields keyed by generated `VaultFields` IDs, one per entity (see [Vaults](#vaults)). |
+| **Runtime field** | A Vault field that is game state: it starts each session at its authored value and changes as the game sets it, without changing the asset. Other fields are **Authored** and read-only at runtime. |
+| **Vault instance** | One entity's own Runtime fields over a Vault's shared authored data, made with `CreateInstance` and ended with its owner or the session (see [Instances](#instances)). |
+| **Event channel** | A SOAP asset that code and components raise and listen to without referencing each other (see [SOAP](#event-channels)). |
+| **Runtime set** | A SOAP asset that tracks live objects of one kind, empty at the start of every session. |
+| **Vault reference** | A serialized value that the Inspector points at a constant or at a field of a Vault. |
+| **Definition** | An authored asset prepared into an immutable runtime value (see [Vault: Data and Definitions](#creating-typed-definitions)). |
 | **Variant** | A definition that inherits from a parent and overrides selected values. |
-| **Field set** | A definition made of named, typed values keyed by generated `VaultFields` IDs, authored without code (see [Field sets](#field-sets)). |
+| **Type picker** | The `[SerializeReferenceButton]` button that chooses the type a `[SerializeReference]` field holds (see [Inspector helpers](#inspector-helpers)). |
 | **Glyph** | The image a prompt shows for a control on a family of devices, from an Input Glyphs asset (see [Input Prompts and Rebinding](#glyphs)). |
 | **Audio zone** | A place that lowers audio categories as the listener approaches (see [Audio Cues](#audio-zones)). |
 | **Playtime** | Real time played while the game is not paused, counted by Chronos (see [Chronos](#playtime)). |

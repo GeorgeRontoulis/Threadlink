@@ -1,0 +1,19 @@
+{
+  "name": "Threadforge.Threadlink.Timeline",
+  "rootNamespace": "Threadforge.Threadlink",
+  "references": [
+    "GUID:d070546ede129d447aee8ce8072b681c",
+    "GUID:f06555f75b070af458a003d92f9efb00"
+  ],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "THREADLINK_TIMELINE"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.timeline",
+      "expression": "0.0.1",
+      "define": "THREADLINK_TIMELINE"
+    }
+  ]
+}

@@ -1,29 +1,41 @@
 namespace Threadforge.Threadlink
 {
     using System;
+    using UnityEngine;
 
     /// <summary>
-    /// A typed key of a <see cref="VaultFieldSet"/>. Projects generate them as <c>VaultFields.Name</c> from ID Domain
-    /// assets that extend Vault fields.
+    /// A typed key of a <see cref="Vault"/>: the stable value of an ID domain entry that extends Vault fields,
+    /// generated as <c>VaultFields.Name</c>. Renaming the entry keeps the value, so Vaults and code that use it keep
+    /// working. Fields of this type show a dropdown of the project's Vault fields.
     /// </summary>
-    public readonly struct VaultField : IEquatable<VaultField>
+    [Serializable]
+    public struct VaultField : IEquatable<VaultField>
     {
-        /// <summary>The field's key in a field set.</summary>
-        public readonly string Name;
+        [SerializeField]
+        private int value;
 
-        /// <summary>Creates a field key. Generated code calls this.</summary>
-        public VaultField(string name) => Name = name ?? throw new ArgumentNullException(nameof(name));
+        /// <summary>A field by its stable value. Generated code calls this.</summary>
+        public VaultField(int value) => this.value = value;
+
+        /// <summary>The stable value; zero is none.</summary>
+        public int Value => value;
+
+        /// <summary>Whether the key names a field.</summary>
+        public bool IsAssigned => value != 0;
 
         /// <inheritdoc />
-        public bool Equals(VaultField other) => string.Equals(Name, other.Name, StringComparison.Ordinal);
+        public bool Equals(VaultField other) => value == other.value;
 
         /// <inheritdoc />
         public override bool Equals(object other) => other is VaultField field && Equals(field);
 
         /// <inheritdoc />
-        public override int GetHashCode() => Name != null ? StringComparer.Ordinal.GetHashCode(Name) : 0;
+        public override int GetHashCode() => value;
 
-        /// <inheritdoc />
-        public override string ToString() => Name ?? string.Empty;
+        /// <summary>The field's generated name when the Editor knows it, such as <c>Health</c>, otherwise "Vault field" and its value.</summary>
+        public override string ToString() => (Names?.Invoke(value)) ?? "Vault field " + value;
+
+        // Set by the Editor from the project's ID domains, so messages and tools name fields. Players have no names.
+        internal static Func<int, string> Names;
     }
 }

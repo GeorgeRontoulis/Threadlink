@@ -195,7 +195,8 @@ namespace Threadforge.Threadlink
             return Own(owner, Instance.bus.Subscribe<LateFrame>(frame => callback(frame.DeltaTime)));
         }
 
-        private static TDisposable Own<TDisposable>(MonoBehaviour owner, TDisposable subscription)
+        // Ends the subscription when the owner is destroyed. Vault subscriptions use it too.
+        internal static TDisposable Own<TDisposable>(MonoBehaviour owner, TDisposable subscription)
             where TDisposable : IDisposable
         {
             if (owner == null)

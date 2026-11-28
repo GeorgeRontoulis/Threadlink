@@ -21,9 +21,15 @@
 | **Tombstone** | A removed identifier kept as an `[Obsolete]` member so existing data and code still resolve (see [Identifiers and Tombstones](../designer/identifiers.md)). |
 | **Claim** | A held right: a scene hold, an input map claim, a screen's input block or a Chronos pause, released by disposing it. |
 | **Transition** | A Nexus operation that prepares a scene before presenting it and keeps the previous scene if preparation fails. |
-| **Definition** | An authored asset prepared into an immutable runtime value (see [Vault: Typed Definitions](../designer/vault.md)). |
+| **Vault** | A designer-built asset of named, typed fields keyed by generated `VaultFields` IDs, one per entity (see [Vaults](../designer/vault.md#vaults)). |
+| **Runtime field** | A Vault field that is game state: it starts each session at its authored value and changes as the game sets it, without changing the asset. Other fields are **Authored** and read-only at runtime. |
+| **Vault instance** | One entity's own Runtime fields over a Vault's shared authored data, made with `CreateInstance` and ended with its owner or the session (see [Instances](../engineer/vault.md#instances)). |
+| **Event channel** | A SOAP asset that code and components raise and listen to without referencing each other (see [SOAP](../engineer/soap.md#event-channels)). |
+| **Runtime set** | A SOAP asset that tracks live objects of one kind, empty at the start of every session. |
+| **Vault reference** | A serialized value that the Inspector points at a constant or at a field of a Vault. |
+| **Definition** | An authored asset prepared into an immutable runtime value (see [Vault: Data and Definitions](../designer/vault.md#creating-typed-definitions)). |
 | **Variant** | A definition that inherits from a parent and overrides selected values. |
-| **Field set** | A definition made of named, typed values keyed by generated `VaultFields` IDs, authored without code (see [Field sets](../designer/vault.md#field-sets)). |
+| **Type picker** | The `[SerializeReferenceButton]` button that chooses the type a `[SerializeReference]` field holds (see [Inspector helpers](../engineer/editor-tooling.md#inspector-helpers)). |
 | **Glyph** | The image a prompt shows for a control on a family of devices, from an Input Glyphs asset (see [Input Prompts and Rebinding](../designer/input-prompts.md#glyphs)). |
 | **Audio zone** | A place that lowers audio categories as the listener approaches (see [Audio Cues](../designer/audio.md#audio-zones)). |
 | **Playtime** | Real time played while the game is not paused, counted by Chronos (see [Chronos](../engineer/chronos.md#playtime)). |

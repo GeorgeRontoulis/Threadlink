@@ -58,7 +58,7 @@ namespace Threadforge.Threadlink.Showcase.Tests
                 return demo.Title;
             }).ToList();
             Assert.That(titles, Is.Unique);
-            Assert.That(titles.Count, Is.EqualTo(15));
+            Assert.That(titles.Count, Is.EqualTo(16));
         }
     }
 }

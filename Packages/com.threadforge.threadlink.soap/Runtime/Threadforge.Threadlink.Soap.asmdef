@@ -1,0 +1,8 @@
+{
+  "name": "Threadforge.Threadlink.Soap",
+  "rootNamespace": "Threadforge.Threadlink",
+  "references": [
+    "GUID:d070546ede129d447aee8ce8072b681c"
+  ],
+  "autoReferenced": true
+}

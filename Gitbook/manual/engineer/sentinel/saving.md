@@ -17,6 +17,8 @@ public sealed partial class GameSave
 }
 ```
 
+A save can hold the changed Runtime fields of a Vault or Vault instance as a `VaultSnapshot` member, captured with `Capture()` and put back with `Restore()` ([Saving Runtime fields](../vault.md#saving-runtime-fields)).
+
 ## Saving and loading
 
 ```csharp

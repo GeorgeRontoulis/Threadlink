@@ -382,9 +382,8 @@ namespace Threadforge.Threadlink.Editor
     {
         protected abstract ContentKind Kind { get; }
 
-        public override VisualElement CreatePropertyGUI(SerializedProperty property)
+        private (List<int> values, List<string> choices) Options(SerializedProperty value)
         {
-            var value = property.FindPropertyRelative("value");
             var names = ContentMapping.Names(Kind);
             var values = new List<int> { 0 };
             var choices = new List<string> { "(None)" };
@@ -398,6 +397,27 @@ namespace Threadforge.Threadlink.Editor
                 values.Add(value.intValue);
                 choices.Add("(Unmapped " + value.intValue + ")");
             }
+            return (values, choices);
+        }
+
+        // IMGUI, for inspectors drawn by Odin or other IMGUI editors.
+        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
+        {
+            var value = property.FindPropertyRelative("value");
+            var (values, choices) = Options(value);
+            EditorGUI.BeginProperty(position, label, property);
+            if (string.IsNullOrEmpty(label.tooltip))
+                label.tooltip = "Mapped on the Workspace's Content page.";
+            int chosen = EditorGUI.Popup(position, label, values.IndexOf(value.intValue), choices.Select(choice => new GUIContent(choice)).ToArray());
+            if (chosen >= 0 && values[chosen] != value.intValue)
+                value.intValue = values[chosen];
+            EditorGUI.EndProperty();
+        }
+
+        public override VisualElement CreatePropertyGUI(SerializedProperty property)
+        {
+            var value = property.FindPropertyRelative("value");
+            var (values, choices) = Options(value);
             var popup = new PopupField<string>(preferredLabel, choices, values.IndexOf(value.intValue))
             {
                 tooltip = string.IsNullOrEmpty(property.tooltip) ? "Mapped on the Workspace's Content page." : property.tooltip,

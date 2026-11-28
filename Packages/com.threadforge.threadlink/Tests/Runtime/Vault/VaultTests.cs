@@ -1,7 +1,6 @@
 namespace Threadforge.Threadlink.Tests
 {
     using System;
-    using System.Collections.Generic;
     using NUnit.Framework;
 
     public class VaultTests
@@ -34,34 +33,22 @@ namespace Threadforge.Threadlink.Tests
         }
 
         [Test]
-        public void OverridesResetToInheritanceAndDynamicBagsRejectMutableValues()
+        public void OverridesResetToInheritance()
         {
             var field = new VaultOverride<int> { Enabled = true, Value = 42 };
             Assert.That(field.Resolve(5), Is.EqualTo(42));
             field.Reset();
             Assert.That(field.Resolve(5), Is.EqualTo(5));
-            Assert.Throws<ArgumentException>(
-                () =>
-                    new VaultFieldSet(
-                        new[] { new KeyValuePair<string, object>("mutable", new List<int>()) }
-                    )
-            );
-            var immutable = new VaultFieldSet(
-                new[] { new KeyValuePair<string, object>("damage", 7) }
-            );
-            Assert.That(immutable.Get<int>(new VaultField("damage")), Is.EqualTo(7));
         }
 
         [Test]
-        public void GeneratedFieldIdsReadFieldSets()
+        public void FieldIdsCompareByTheirStableValue()
         {
-            var damage = new VaultField("damage");
-            var fields = new VaultFieldSet(new[] { new KeyValuePair<string, object>("damage", 7) });
-            Assert.That(fields.Get<int>(damage), Is.EqualTo(7));
-            Assert.That(fields.TryGet<int>(damage, out int value) && value == 7, Is.True);
-            Assert.That(fields.TryGet<string>(damage, out _), Is.False, "A value of another type is not returned.");
-            Assert.That(fields.TryGet<int>(new VaultField("speed"), out _), Is.False);
-            Assert.That(damage, Is.EqualTo(new VaultField("damage")));
+            var damage = new VaultField(1958);
+            Assert.That(damage, Is.EqualTo(new VaultField(1958)));
+            Assert.That(damage, Is.Not.EqualTo(new VaultField(77)));
+            Assert.That(damage.GetHashCode(), Is.EqualTo(1958));
+            Assert.That(damage.IsAssigned && !default(VaultField).IsAssigned, Is.True);
         }
     }
 }

@@ -22,12 +22,14 @@ namespace Threadlink.Framework.Editor.Tests
             new[]
             {
                 "Threadforge.Threadlink.Tests",
+                "Threadforge.Threadlink.Timeline.Tests",
                 "Threadforge.Threadlink.Nexus.Tests",
                 "Threadforge.Threadlink.Aura.Tests",
                 "Threadforge.Threadlink.Dextra.Tests",
                 "Threadforge.Threadlink.Sentinel.Tests",
                 "Threadforge.Threadlink.Sentinel.Steam.Tests",
                 "Threadforge.Threadlink.Deterministic.Tests",
+                "Threadforge.Threadlink.Soap.Tests",
                 "Threadforge.Threadlink.Showcase.Tests",
                 "Threadforge.Threadlink.Starter.Tests",
             },

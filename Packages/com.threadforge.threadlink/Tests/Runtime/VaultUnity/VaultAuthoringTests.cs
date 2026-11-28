@@ -2,6 +2,7 @@ namespace Threadforge.Threadlink.Tests
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using NUnit.Framework;
     using UnityEngine;
     using Object = UnityEngine.Object;
@@ -42,6 +43,20 @@ namespace Threadforge.Threadlink.Tests
         public string Name = "Dagger";
     }
 
+    [Serializable]
+    public struct ProbeStats
+    {
+        public int Attack;
+        public int Defense;
+    }
+
+    // A project's own kind of Vault value.
+    [Serializable]
+    public sealed class ProbeStatsValue : VaultValue.Stored<ProbeStats>
+    {
+        public ProbeStatsValue(ProbeStats value) : base(value) { }
+    }
+
     public class VaultAuthoringTests
     {
         private readonly List<Object> created = new List<Object>();
@@ -59,7 +74,7 @@ namespace Threadforge.Threadlink.Tests
         {
             var asset = ScriptableObject.CreateInstance<T>();
             created.Add(asset);
-            JsonUtility.FromJsonOverwrite("{\"identity\":\"" + Guid.NewGuid().ToString("D") + "\",\"authoredVersion\":1}", asset);
+            JsonUtility.FromJsonOverwrite("{\"identity\":\"" + Guid.NewGuid().ToString("D") + "\",\"authoredVersion\":" + (asset is Vault vaultAsset ? vaultAsset.SchemaVersion : 1) + "}", asset);
             if (json != null)
                 JsonUtility.FromJsonOverwrite(json, asset);
             return asset;
@@ -128,60 +143,136 @@ namespace Threadforge.Threadlink.Tests
         }
 
         [Test]
-        public void FieldSetReadsTypedValuesAndInheritsFromItsParent()
+        public void VaultsReadTypedValuesAndInheritFromTheirParent()
         {
-            var damage = new VaultField("Damage");
-            var speed = new VaultField("Speed");
-            var spawn = new VaultField("Spawn");
-            var facing = new VaultField("Facing");
-            var basis = Create<VaultFieldSetAsset>();
-            basis.Set(damage, 10);
-            basis.Set(speed, 2.5f);
-            basis.Set(spawn, new Vector3(1, 2, 3));
-            basis.Set(facing, Quaternion.Euler(0, 90, 0));
-            var child = Create<VaultFieldSetAsset>();
+            var damage = new VaultField(101);
+            var speed = new VaultField(102);
+            var spawn = new VaultField(103);
+            var facing = new VaultField(104);
+            var basis = Create<Vault>();
+            basis.SetAuthored(damage, 10);
+            basis.SetAuthored(speed, 2.5f);
+            basis.SetAuthored(spawn, new Vector3(1, 2, 3));
+            basis.SetAuthored(facing, Quaternion.Euler(0, 90, 0));
+            var child = Create<Vault>();
             child.Parent = basis;
-            child.Set(damage, 25);
+            child.SetAuthored(damage, 25);
 
-            var fields = new VaultContext().Prepare(child).Value;
-            basis.Set(speed, 9f);
-
-            Assert.That(fields.Get<int>(damage), Is.EqualTo(25));
-            Assert.That(fields.Get<float>(speed), Is.EqualTo(2.5f), "a prepared set does not follow later edits");
-            Assert.That(fields.Get<Vector3>(spawn), Is.EqualTo(new Vector3(1, 2, 3)));
-            Assert.That(Quaternion.Angle(fields.Get<Quaternion>(facing), Quaternion.Euler(0, 90, 0)), Is.LessThan(0.01f));
-            Assert.That(fields.Count, Is.EqualTo(4));
-            Assert.That(fields.Contains(new VaultField("Missing")), Is.False);
-            Assert.That(fields.TryGet(damage, out string _), Is.False);
-            Assert.That(child.Fields, Has.Count.EqualTo(1));
+            Assert.That(child.Get<int>(damage), Is.EqualTo(25));
+            Assert.That(child.Get<float>(speed), Is.EqualTo(2.5f));
+            Assert.That(child.Get<Vector3>(spawn), Is.EqualTo(new Vector3(1, 2, 3)));
+            Assert.That(Quaternion.Angle(child.Get<Quaternion>(facing), Quaternion.Euler(0, 90, 0)), Is.LessThan(0.01f));
+            Assert.That(child.Contains(new VaultField(999)), Is.False);
+            Assert.That(child.TryGet(damage, out string _), Is.False);
+            Assert.That(child.Count, Is.EqualTo(1), "inherited fields are not the set's own");
             Assert.That(child.Schema, Is.EqualTo(basis.Schema));
         }
 
         [Test]
-        public void FieldSetRejectsRepeatedAndUnnamedFields()
+        public void VaultsAreReadDirectlyFromTheAssetWithoutARuntimeCopy()
         {
-            var set = Create<VaultFieldSetAsset>("{\"fields\":[{\"field\":\"Damage\",\"kind\":0,\"whole\":1},{\"field\":\"Damage\",\"kind\":0,\"whole\":2}]}");
-            Assert.That(() => set.ValidateDefinition(), Throws.InvalidOperationException.With.Message.Contains("more than once"));
+            var damage = new VaultField(201);
+            var portrait = new VaultField(202);
+            var range = new VaultField(203);
+            var basis = Create<Vault>();
+            basis.SetAuthored(damage, 10);
+            basis.SetAuthored(portrait, basis);
+            basis.SetAuthored(range, 4.5f);
+            var child = Create<Vault>();
+            child.Parent = basis;
+            child.SetAuthored(damage, 25);
 
-            var unnamed = Create<VaultFieldSetAsset>("{\"fields\":[{\"field\":\"\",\"kind\":2,\"flag\":true}]}");
-            Assert.That(() => unnamed.ValidateDefinition(), Throws.InvalidOperationException.With.Message.Contains("no ID"));
+            Assert.That(child.Get<int>(damage), Is.EqualTo(25), "the set's own value");
+            Assert.That(child.Get<float>(range), Is.EqualTo(4.5f), "inherited from the parent");
+            basis.SetAuthored(range, 6f);
+            Assert.That(child.Get<float>(range), Is.EqualTo(6f), "reading the asset follows its edits");
+            Assert.That(child.Get<ScriptableObject>(portrait), Is.SameAs(basis), "a reference reads as any of its base types");
+            Assert.That(child.Get<object>(damage), Is.EqualTo(25));
+            Assert.That(child.TryGet(damage, out string _), Is.False, "a value of another type is not returned");
+            Assert.That(child.Contains(new VaultField(999)), Is.False);
+            Assert.That(() => child.Get<int>(new VaultField(999)), Throws.InvalidOperationException);
+            Assert.That(child.Find(damage), Is.TypeOf<VaultValue.Integer>());
 
-            var cyclic = Create<VaultFieldSetAsset>();
+            var cyclic = Create<Vault>();
+            cyclic.Parent = cyclic;
+            Assert.That(() => cyclic.Get<int>(damage), Throws.InvalidOperationException.With.Message.Contains("cycle"));
+        }
+
+        [Test]
+        public void ProjectsAddTheirOwnKindsOfValue()
+        {
+            var stats = new VaultField(301);
+            var set = Create<Vault>();
+            set.SetAuthored(stats, new ProbeStatsValue(new ProbeStats { Attack = 3, Defense = 5 }));
+            Assert.That(set.Get<ProbeStats>(stats).Defense, Is.EqualTo(5));
+            Assert.That(set.TryGet(stats, out int _), Is.False);
+            Assert.That(VaultValue.Of(7), Is.TypeOf<VaultValue.Integer>());
+            Assert.That(VaultValue.Of(Color.red), Is.TypeOf<VaultValue.Color>());
+        }
+
+        [Test]
+        public void VaultKeysAreUniqueAndAssigned()
+        {
+            var set = Create<Vault>();
+            set.SetAuthored(new VaultField(5), 1);
+            set.SetAuthored(new VaultField(5), 2);
+            Assert.That(set.Count, Is.EqualTo(1), "setting a field again replaces its value");
+            Assert.That(set.Get<int>(new VaultField(5)), Is.EqualTo(2));
+            Assert.Throws<ArgumentException>(() => set.SetAuthored(default, 1), "a field needs an ID");
+            Assert.That(set.RemoveAuthored(new VaultField(5)), Is.True);
+            Assert.That(set.Count, Is.Zero);
+
+            var cyclic = Create<Vault>();
             cyclic.Parent = cyclic;
             Assert.That(() => cyclic.ValidateDefinition(), Throws.InvalidOperationException);
         }
 
         [Test]
-        public void FieldSetEntriesKeepEveryKindOfValue()
+        public void AuthoredDataHasNoPublicWayToChange()
         {
-            var set = Create<VaultFieldSetAsset>();
+            var type = typeof(Vault);
+            var authoring = type.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly)
+                .Where(method => method.Name.Contains("Authored") || method.Name == "Remove" || method.Name == "Clear" || method.Name.StartsWith("Add"))
+                .ToList();
+            Assert.That(authoring, Is.Empty, "game code cannot change authored data");
+            Assert.That(type.GetProperty(nameof(Vault.Parent)).GetSetMethod(), Is.Null, "the parent has no public setter");
+            Assert.That(typeof(VaultValue).Assembly.GetTypes()
+                .Where(t => typeof(VaultValue).IsAssignableFrom(t))
+                .SelectMany(t => t.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+                .Where(property => property.GetSetMethod() != null), Is.Empty, "values expose no setters");
+            Assert.That(typeof(IVaultSource<>).MakeGenericType(typeof(object)).IsAssignableFrom(type), Is.False, "VaultAPI.Get builds no copy of a Vault");
+        }
+
+        [Test]
+        public void ReadingWithTheWrongTypeAllocatesNothing()
+        {
+            var amount = new VaultField(401);
+            var set = Create<Vault>();
+            set.SetAuthored(amount, 12);
+            set.TryGet(amount, out string _);
+            set.TryGet(amount, out int _);
+            set.TryGet(amount, out float _);
+            // Typed and mismatched reads must not box.
+            using var measurement = AllocationMeasurement.Start();
+            for (int i = 0; i < 100; i++)
+            {
+                set.TryGet(amount, out int _);
+                set.TryGet(amount, out string _);
+                set.TryGet(amount, out float _);
+            }
+            measurement.AssertNoAllocations();
+        }
+
+        [Test]
+        public void VaultsKeepEveryKindOfValue()
+        {
+            var set = Create<Vault>();
             var values = new object[] { 7, 8L, 1.5f, 2.25, true, "text", new Vector2(1, 2), new Vector4(1, 2, 3, 4), new Vector2Int(3, 4), new Vector3Int(5, 6, 7), Color.red, set };
             for (int i = 0; i < values.Length; i++)
-                set.Set(new VaultField("F" + i), values[i]);
-            var prepared = new VaultContext().Prepare(set).Value;
+                set.SetAuthored(new VaultField(i + 1), values[i]);
             for (int i = 0; i < values.Length; i++)
-                Assert.That(prepared.Get<object>(new VaultField("F" + i)), Is.EqualTo(values[i]), values[i].GetType().Name);
-            Assert.Throws<ArgumentException>(() => set.Set(new VaultField("Bad"), new object()));
+                Assert.That(set.Get<object>(new VaultField(i + 1)), Is.EqualTo(values[i]), values[i].GetType().Name);
+            Assert.Throws<ArgumentException>(() => set.SetAuthored(new VaultField(99), new object()));
         }
     }
 }

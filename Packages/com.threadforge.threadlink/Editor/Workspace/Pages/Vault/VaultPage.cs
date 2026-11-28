@@ -26,6 +26,7 @@ namespace Threadforge.Threadlink.Editor
         private VisualElement list;
         private VisualElement detail;
         private Label summary;
+        private Button migrateAll;
 
         /// <inheritdoc />
         public override string Title => "Vault";
@@ -81,6 +82,12 @@ namespace Threadforge.Threadlink.Editor
             summary = new Label();
             summary.AddToClassList("tl-text");
             left.Add(summary);
+            migrateAll = new Button(MigrateAll)
+            {
+                text = "Migrate All",
+                tooltip = "Applies the explicit authoring migration of every definition marked ⚠, such as field sets from Threadlink 4.1, with Undo, and saves them.",
+            };
+            left.Add(migrateAll);
             root.Add(left);
 
             detail = new ScrollView { style = { flexGrow = 1 } };
@@ -131,6 +138,18 @@ namespace Threadforge.Threadlink.Editor
             if (shown == 0)
                 list.Add(WorkspaceUI.Text(definitions.Count == 0 ? "No definitions yet. Select New to create one." : "No definition matches the filter."));
             summary.text = $"{definitions.Count} definition(s)" + (pending > 0 ? $", {pending} need an authoring migration." : ".");
+            migrateAll.style.display = pending > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        private void MigrateAll()
+        {
+            var (migrated, problems) = VaultMigration.MigrateAll();
+            if (problems.Count > 0)
+                Debug.LogWarning($"Migrated {migrated} definition(s); {problems.Count} could not be migrated:" + Environment.NewLine + string.Join(Environment.NewLine, problems));
+            else
+                Debug.Log($"Migrated {migrated} definition(s).");
+            Fill();
+            Show();
         }
 
         private static bool Matches(VaultAuthoring definition) =>
@@ -156,14 +175,18 @@ namespace Threadforge.Threadlink.Editor
             detail.Clear();
             if (selected == null)
             {
-                detail.Add(WorkspaceUI.Text("Select a definition to edit it here. Edits are saved to the asset, also in Play mode."));
+                detail.Add(WorkspaceUI.Text("Select a Vault or definition to edit it here. Typed definitions can be edited in Play mode; Vaults are read-only while the game runs."));
                 return;
             }
             var target = selected;
             detail.Add(WorkspaceUI.Heading(target.name));
             detail.Add(WorkspaceUI.Row(ObjectNames.NicifyVariableName(target.GetType().Name), AssetDatabase.GetAssetPath(target), "Ping", () => context.Select(target)));
             if (EditorApplication.isPlaying)
-                detail.Add(WorkspaceUI.Row("Play mode", "Edits change the asset and stay after Play mode ends. The session keeps the value it already prepared.", severity: IssueSeverity.Warning));
+                detail.Add(
+                    target is Vault
+                        ? WorkspaceUI.Row("Play mode", "Vaults are read-only while the game runs: it reads this asset, and Runtime fields change in the session, not here.")
+                        : WorkspaceUI.Row("Play mode", "Edits change the asset and stay after Play mode ends. The session keeps the value it already prepared.", severity: IssueSeverity.Warning)
+                );
             var inspector = new InspectorElement(target);
             inspector.style.marginTop = 6;
             detail.Add(inspector);
@@ -273,11 +296,14 @@ namespace Threadforge.Threadlink.Editor
                 .OfType<VaultAuthoring>()
                 .ToList();
 
+        // Value types are copied when read, strings are immutable, and an object reference cannot be repointed.
+        private static bool IsImmutable(Type type) => type.IsValueType || type == typeof(string) || typeof(UnityEngine.Object).IsAssignableFrom(type);
+
         /// <inheritdoc />
         public void Validate(List<ValidationIssue> issues)
         {
             var identities = new Dictionary<Guid, VaultAuthoring>();
-            var fields = new HashSet<string>(VaultFieldNames.Known(), StringComparer.Ordinal);
+            var fields = new HashSet<int>(VaultFieldNames.Known().Select(field => field.value));
             foreach (var definition in FindDefinitions())
             {
                 try
@@ -287,10 +313,14 @@ namespace Threadforge.Threadlink.Editor
                         issues.Add(new ValidationIssue(Name, IssueSeverity.Error, $"{definition.name} shares identity {identity} with {other.name}.", definition));
                     else
                         identities.Add(identity, definition);
-                    if (definition is VaultFieldSetAsset set)
-                        foreach (var entry in set.Fields)
-                            if (!string.IsNullOrEmpty(entry.Field.Name) && !fields.Contains(entry.Field.Name))
-                                issues.Add(new ValidationIssue(Name, IssueSeverity.Warning, $"{definition.name} sets {entry.Field.Name}, which no ID domain extending Vault fields defines; code cannot read it through VaultFields.", definition));
+                    if (definition is Vault set)
+                        foreach (var pair in set.Fields)
+                        {
+                            if (pair.Key.IsAssigned && !fields.Contains(pair.Key.Value))
+                                issues.Add(new ValidationIssue(Name, IssueSeverity.Warning, $"{definition.name} sets Vault field {pair.Key.Value}, which no ID domain extending Vault fields defines; code cannot read it through VaultFields.", definition));
+                            if (pair.Value != null && !IsImmutable(pair.Value.ValueType))
+                                issues.Add(new ValidationIssue(Name, IssueSeverity.Warning, $"{definition.name}: Vault field {pair.Key.Value} holds a {pair.Value.ValueType.Name}, which code that reads it could change. Vault values should be immutable: value types, strings or Unity object references. Use a Runtime field for state that changes.", definition));
+                        }
                     if (definition.AuthoredVersion != definition.SchemaVersion)
                     {
                         issues.Add(new ValidationIssue(Name, IssueSeverity.Warning, $"{definition.name} is authored v{definition.AuthoredVersion}; schema is v{definition.SchemaVersion}. Apply the explicit migration.", definition));

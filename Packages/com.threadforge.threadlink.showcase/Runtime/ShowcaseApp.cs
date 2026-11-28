@@ -48,6 +48,7 @@ namespace Threadforge.Threadlink.Showcase
             () => new ScreensDemo(),
             () => new InteractionDemo(),
             () => new VaultDemo(),
+            () => new SoapDemo(),
             () => new SavingDemo(),
             () => new PlatformDemo(),
             () => new DeterministicDemo(),

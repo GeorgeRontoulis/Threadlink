@@ -18,7 +18,8 @@
 
 * [Designer Reference](designer/README.md "Overview")
 * [Identifiers and Tombstones](designer/identifiers.md)
-* [Vault: Typed Definitions](designer/vault.md)
+* [Vault: Data and Definitions](designer/vault.md)
+* [SOAP: Wiring Without Code](designer/soap.md)
 * [Audio Cues](designer/audio.md)
 * [Input Prompts and Rebinding](designer/input-prompts.md)
 * [Localizing Text](designer/localization.md)
@@ -41,6 +42,7 @@
   * [Social and Invitations](engineer/sentinel/multiplayer.md)
   * [Providers](engineer/sentinel/modules.md)
 * [Vault Runtime API](engineer/vault.md)
+* [SOAP: ScriptableObject Architecture](engineer/soap.md)
 * [Serialization](engineer/serialization.md)
 * [Resource Loading](engineer/resource-loading.md)
 * [Deterministic Toolkit](engineer/deterministic/README.md)

@@ -18,6 +18,7 @@ Scenes, input actions, audio categories and platform data (achievements, statist
 
 When the game needs a fixed list of names, such as enemy kinds, spawn points or quest flags, ask for (or create) an **ID domain**: **Create ▸ Threadlink ▸ ID Domain**, or **Threadlink ▸ Workspace ▸ Code Generation ▸ New domain**. Add entries in the Inspector, with an optional description each. Engineers use the generated type in code, and fields of that type become dropdowns in the Inspector.
 
+- Code regenerates a moment after you stop editing (or when you select **Generate now**, if the project generates IDs manually), so typing a name recompiles scripts once.
 - An entry's value is fixed when you add it; renaming it keeps the value, so anything that already uses it keeps working.
 - Removing an entry keeps it as an obsolete tombstone in the code until engineers update the code that uses it. Its value is never reused.
 - Set **Owner** to **Design** for lists designers maintain; the asset then lives in `Design/Identifiers`.

@@ -82,6 +82,22 @@ The **Scenes** dropdown in the main toolbar lists every scene the game can load:
 | --- | --- |
 | `[MinMaxRange(min, max)]` on a `Vector2` or `Vector2Int` | A range slider with editable ends; x is the low end, y the high end. |
 | `AnimatorHash` | A name field. Code passes the hash to Animator methods: `animator.SetFloat(speed, value)`. |
+| `[SerializeReferenceButton]` on a `[SerializeReference]` field or list | A type picker: a searchable button that shows the current type and offers None and every concrete `[Serializable]` class that fits the field and is compiled into players. The chosen type's fields show beneath it. Changing the type keeps the values of fields both types have. `ManagedReferenceTypes` gives tools the same list and assignment. |
+
+```csharp
+[SerializeReference, SerializeReferenceButton]
+public List<IReward> Rewards = new List<IReward>();
+```
+
+## Odin Inspector
+
+Threadlink works with [Odin Inspector](https://odininspector.com) installed:
+
+- Every Threadlink property drawer, such as content IDs, scene references, audio categories, input actions and maps, Vault fields and values, `[MinMaxRange]`, `AnimatorHash` and `[SerializeReferenceButton]`, draws in UI Toolkit and in IMGUI, so it works in inspectors Odin draws.
+- Vault definitions draw their fields through Odin, so Odin attributes such as `[ShowIf]`, `[Button]` and `[InlineEditor]` work in definitions. Threadlink's identity, validation, migration and variant tools stay above them. Vault assets keep Unity's inspector, which draws their Unity-serialized dictionary.
+- Engineering settings pages in Project Settings, ID domains and Threadlink's Workspace draw with Unity's UI Toolkit and ignore Odin attributes.
+
+Odin also offers its own picker for `[SerializeReference]` fields; `[SerializeReferenceButton]` works with or without it.
 
 ## Runtime monitor
 
@@ -108,7 +124,14 @@ Threadlink generates typed ID classes into `Assets/Threadforge/Threadlink User/E
 
 Generated classes compile into the assembly definition that owns the folder, `Threadlink.User.Generated` after **Set Up Project** ([Set up the project](../getting-started/installation.md#set-up-the-project)). Before writing, generation gives the folder that assembly when no assembly definition compiles it, and adds the installed Threadlink runtime assemblies the owning definition lacks. `ProjectSetup.SetUp()` and `ProjectSetup.Problems()` do the same from scripts.
 
-Generation runs automatically when a scene, input actions asset, ID domain or engineering setting changes, or when the Build Profile scene list changes; **Threadlink ▸ Generate IDs** runs it on demand. The Workspace's **Code Generation** page lists every generator with its source, output and ID counts, and opens each source. Names become PascalCase identifiers (`first-chest` becomes `FirstChest`). Each member keeps a stable key (a GUID for scenes and input, the name for categories and achievements) recorded in a `.ids.json` ledger beside the class. When a key disappears, its member stays as an `[Obsolete]` tombstone, so code that still uses it warns instead of breaking; see [Identifiers and Tombstones](../designer/identifiers.md). Never edit generated classes or ledgers by hand, and keep them under version control.
+Generation follows changes to scenes, input actions assets, ID domains, engineering settings, Addressables and the Build Profile scene list. **Regenerate** on the Code Generation page decides when it runs:
+
+| Mode | Behavior |
+| --- | --- |
+| Automatic (default) | Once edits settle: after **After (seconds)** without further changes (2 by default), and not while a text field is being edited, scripts compile, assets import or the Editor plays. Typing an entry name therefore recompiles once, when you stop. |
+| Manual | Only when you select **Generate all**, **Threadlink ▸ Generate IDs** or **Generate now** in an ID domain's Inspector. The page and the ID domain Inspector show when changes are pending. |
+
+The choice is your preference for the project, stored in `UserSettings/EditorUserSettings.asset`. Each generation pass imports its files together, so scripts compile once. `GeneratedIds.Mode`, `Delay`, `Pending`, `Request()` and `GenerateAll()` give tools the same control. The Workspace's **Code Generation** page lists every generator with its source, output and ID counts, and opens each source. Names become PascalCase identifiers (`first-chest` becomes `FirstChest`). Each member keeps a stable key (a GUID for scenes and input, the name for categories and achievements) recorded in a `.ids.json` ledger beside the class. When a key disappears, its member stays as an `[Obsolete]` tombstone, so code that still uses it warns instead of breaking; see [Identifiers and Tombstones](../designer/identifiers.md). Never edit generated classes or ledgers by hand, and keep them under version control.
 
 A package adds a generator by implementing `IIdGenerator` in an Editor assembly; Threadlink finds it with `TypeCache` and calls `GeneratedIds.Write(className, summary, members)` (or `WriteEnum` for an enumeration). Implement `Title`, `Source`, `Outputs` and `OpenSource` to describe it on the Code Generation page.
 

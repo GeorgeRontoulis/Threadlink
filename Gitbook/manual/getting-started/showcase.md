@@ -24,7 +24,8 @@ Enter Play mode and select a demo on the left.
 | Input | Players, priority claims, action queries, prompts | `dextra` |
 | Screens | UI Toolkit documents as screens on layers | `dextra` |
 | Interaction | An `Interactable` found by an `InteractionSensor` | `dextra` |
-| Vault | Designer assets prepared into immutable values with `Vault.Get` | core |
+| Vault | Authored and Runtime fields: setting, listening, saving and instances; typed definitions prepared with `VaultAPI.Get` | core |
+| SOAP | A variable, an event channel with a listener component, a text binding and a runtime set wired together | `soap` |
 | Saving | Declared save types, slots, conflicts and restoring the previous version | `sentinel` |
 | Platform | Local profiles, capability routing and explicit results | `sentinel` |
 | Deterministic | Order-independent streams, fixed-point arithmetic | `deterministic` |

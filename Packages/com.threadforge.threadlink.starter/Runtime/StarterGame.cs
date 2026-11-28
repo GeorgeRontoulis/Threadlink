@@ -158,7 +158,7 @@ namespace Threadforge.Threadlink.Starter
             await CloseAllAsync();
             slot = lastSlot = target;
             save = data;
-            prepared = Vault.Get(content.FirstLevel);
+            prepared = VaultAPI.Get(content.FirstLevel);
             try
             {
                 await Nexus.LoadAsync(prepared.Scene);

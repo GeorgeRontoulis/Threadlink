@@ -1,0 +1,28 @@
+{
+  "name": "Threadforge.Threadlink.Timeline.Tests",
+  "rootNamespace": "Threadforge.Threadlink.Tests",
+  "references": [
+    "GUID:d070546ede129d447aee8ce8072b681c",
+    "GUID:7342c3a8ec122ef459ee9b1ba8a6848b",
+    "GUID:f06555f75b070af458a003d92f9efb00"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS",
+    "THREADLINK_TIMELINE"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.timeline",
+      "expression": "0.0.1",
+      "define": "THREADLINK_TIMELINE"
+    }
+  ],
+  "autoReferenced": false
+}

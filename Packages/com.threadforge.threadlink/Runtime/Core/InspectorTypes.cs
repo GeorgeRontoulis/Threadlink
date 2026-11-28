@@ -27,6 +27,15 @@ namespace Threadforge.Threadlink
     }
 
     /// <summary>
+    /// Adds a type picker to a <c>[SerializeReference]</c> field or list: a button that shows the current type and offers
+    /// every concrete <c>[Serializable]</c> type that fits the field, or None. Changing the type keeps the values of fields
+    /// the old and new types share.
+    /// </summary>
+    /// <example><c>[SerializeReference, SerializeReferenceButton] public IReward Reward;</c></example>
+    [AttributeUsage(AttributeTargets.Field)]
+    public sealed class SerializeReferenceButtonAttribute : PropertyAttribute { }
+
+    /// <summary>
     /// An Animator parameter or state, authored by name and used by its hash, so code never hashes or types the name:
     /// <c>animator.SetFloat(speed, value)</c>.
     /// </summary>

@@ -2,7 +2,7 @@
 
 ![Powered by Threadlink. Weaving worlds together.](.gitbook/assets/threadlink-banner.png)
 
-**Threadlink** is a Unity framework for the systems every game rebuilds: events, game time and pausing, content loading, scene transitions, input and screens, audio, typed definitions, transactional saves, platform services, deterministic simulation and diagnostics. Each feature is a **subsystem** that Threadlink deploys before the first scene and reaches from anywhere: `Iris.Publish`, `Chronos.Pause`, `Nexus.LoadAsync`, `Aura.Play`, `Dextra.Player`, `Sentinel.Saves`, `Vault.Get`, `Content.LoadAsync`. Your own systems are subsystems too.
+**Threadlink** is a Unity framework for the systems every game rebuilds: events, game time and pausing, content loading, scene transitions, input and screens, audio, typed definitions, transactional saves, platform services, deterministic simulation and diagnostics. Each feature is a **subsystem** that Threadlink deploys before the first scene and reaches from anywhere: `Iris.Publish`, `Chronos.Pause`, `Nexus.LoadAsync`, `Aura.Play`, `Dextra.Player`, `Sentinel.Saves`, `VaultAPI.Get`, `Content.LoadAsync`. Your own systems are subsystems too.
 
 This is the reference for the Threadlink packages, their Editor tooling and their authoring workflows.
 
@@ -21,7 +21,7 @@ This is the reference for the Threadlink packages, their Editor tooling and thei
 ## Where to start
 
 - **New to Threadlink:** [Installation and Project Setup](getting-started/installation.md), then open the [Showcase](getting-started/showcase.md) from **Threadlink ▸ Workspace ▸ Hub**, then the [Starter Project](getting-started/starter.md).
-- **Designers:** [Registering Content](designer/registering-content.md) and [Vault: Typed Definitions](designer/vault.md).
+- **Designers:** [Registering Content](designer/registering-content.md) and [Vault: Data and Definitions](designer/vault.md).
 - **Engineers:** [Architecture](engineer/architecture.md), [Subsystem Access](reference/service-access.md) and [Iris](engineer/iris.md).
 
 ---

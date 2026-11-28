@@ -5,6 +5,7 @@ namespace Threadforge.Threadlink.Editor
     using System.Linq;
     using UnityEditor;
     using UnityEditor.UIElements;
+    using UnityEngine;
     using UnityEngine.UIElements;
 
     /// <summary>Generates <c>AudioCategories</c> from the categories in Project Settings ▸ Threadlink ▸ Aura.</summary>
@@ -63,6 +64,26 @@ namespace Threadforge.Threadlink.Editor
                 property.serializedObject.ApplyModifiedProperties();
             });
             return popup;
+        }
+
+        // IMGUI, for inspectors drawn by Odin or other IMGUI editors.
+        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
+        {
+            var choices = AuraSettings.Current.Categories.Where(category => category != null && !string.IsNullOrWhiteSpace(category.Name)).Select(category => category.Name).ToList();
+            EditorGUI.BeginProperty(position, label, property);
+            if (choices.Count == 0)
+                property.stringValue = EditorGUI.TextField(position, label, property.stringValue);
+            else
+            {
+                if (!string.IsNullOrEmpty(property.stringValue) && !choices.Contains(property.stringValue))
+                    choices.Add(property.stringValue);
+                if (string.IsNullOrEmpty(label.tooltip))
+                    label.tooltip = "Categories are defined in Project Settings ▸ Threadlink ▸ Aura.";
+                int chosen = EditorGUI.Popup(position, label, Math.Max(0, choices.IndexOf(property.stringValue)), choices.Select(choice => new GUIContent(choice)).ToArray());
+                if (chosen >= 0 && choices[chosen] != property.stringValue)
+                    property.stringValue = choices[chosen];
+            }
+            EditorGUI.EndProperty();
         }
 
         // A bound text field for when there is nothing to choose from yet. A PropertyField here would draw this drawer again.

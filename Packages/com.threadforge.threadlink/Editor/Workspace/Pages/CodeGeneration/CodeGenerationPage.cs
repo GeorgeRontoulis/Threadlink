@@ -31,19 +31,11 @@ namespace Threadforge.Threadlink.Editor
             var root = new VisualElement();
             root.Add(
                 WorkspaceUI.Text(
-                    "Threadlink turns project data into typed code, so scenes, input, categories and your own IDs are checked by the compiler instead of spelled as strings. Generation runs automatically when a source changes."
+                    "Threadlink turns project data into typed code, so scenes, input, categories and your own IDs are checked by the compiler instead of spelled as strings."
                 )
             );
-            root.Add(
-                WorkspaceUI.Buttons(
-                    ("Generate all", () =>
-                    {
-                        GeneratedIds.GenerateAll();
-                        context.Refresh();
-                    }),
-                    ("Show output folder", () => context.Select(AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(GeneratedIds.Folder)))
-                )
-            );
+            root.Add(GenerationControls());
+            root.Add(WorkspaceUI.Buttons(("Show output folder", () => context.Select(AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(GeneratedIds.Folder)))));
             root.Add(WorkspaceUI.Row("Output", GeneratedIds.Folder));
 
             AddGenerators(root, context);
@@ -51,6 +43,47 @@ namespace Threadforge.Threadlink.Editor
             AddCatalogs(root, context);
             AddSubsystems(root);
             return root;
+        }
+
+        /// <summary>When IDs regenerate, whether changes are pending, and Generate all.</summary>
+        internal static VisualElement GenerationControls()
+        {
+            var box = new VisualElement();
+            var line = new VisualElement { style = { flexDirection = FlexDirection.Row, alignItems = Align.Center } };
+            var mode = new EnumField("Regenerate", GeneratedIds.Mode) { tooltip = "Automatic: once edits settle. Manual: only when you generate. Your preference for this project." };
+            mode.style.flexGrow = 1;
+            var delay = new FloatField("After (seconds)") { value = GeneratedIds.Delay, tooltip = "Seconds without changes before automatic generation runs." };
+            delay.style.width = 200;
+            var generate = new Button(GeneratedIds.GenerateAll) { text = "Generate all", tooltip = "Threadlink ▸ Generate IDs. Scripts recompile once afterwards." };
+            line.Add(mode);
+            line.Add(delay);
+            line.Add(generate);
+            var status = new Label();
+            status.AddToClassList("tl-text");
+            box.Add(line);
+            box.Add(status);
+
+            void Show()
+            {
+                mode.SetValueWithoutNotify(GeneratedIds.Mode);
+                delay.SetValueWithoutNotify(GeneratedIds.Delay);
+                delay.style.display = GeneratedIds.Mode == IdGenerationMode.Automatic ? DisplayStyle.Flex : DisplayStyle.None;
+                status.text = GeneratedIds.Pending
+                    ? GeneratedIds.Mode == IdGenerationMode.Manual
+                        ? "Sources changed since IDs were generated. Select Generate all when you are ready; scripts recompile once."
+                        : $"Sources changed. IDs regenerate {GeneratedIds.Delay:0.#} s after the last change, once no text field is being edited."
+                    : GeneratedIds.Mode == IdGenerationMode.Manual
+                        ? "IDs are up to date. They regenerate only when you select Generate all."
+                        : $"IDs are up to date. They regenerate {GeneratedIds.Delay:0.#} s after a source stops changing.";
+                status.EnableInClassList("tl-value--warning", GeneratedIds.Pending);
+            }
+
+            mode.RegisterValueChangedCallback(change => GeneratedIds.Mode = (IdGenerationMode)change.newValue);
+            delay.RegisterValueChangedCallback(change => GeneratedIds.Delay = change.newValue);
+            box.RegisterCallback<AttachToPanelEvent>(_ => GeneratedIds.Changed += Show);
+            box.RegisterCallback<DetachFromPanelEvent>(_ => GeneratedIds.Changed -= Show);
+            Show();
+            return box;
         }
 
         private static void AddGenerators(VisualElement root, WorkspaceContext context)

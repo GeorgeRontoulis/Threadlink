@@ -57,7 +57,19 @@ namespace Threadforge.Threadlink.Editor
             usage.style.whiteSpace = WhiteSpace.Normal;
             root.Add(usage);
             var buttons = new VisualElement { style = { flexDirection = FlexDirection.Row, marginTop = 6 } };
-            buttons.Add(new Button(() => GeneratedIds.Run(new IdDomainGenerator())) { text = "Generate now" });
+            var pending = new HelpBox(string.Empty, HelpBoxMessageType.Info);
+            void ShowPending()
+            {
+                pending.style.display = GeneratedIds.Pending ? DisplayStyle.Flex : DisplayStyle.None;
+                pending.text = GeneratedIds.Mode == IdGenerationMode.Manual
+                    ? "Changes are not generated yet. Select Generate now when you are done editing."
+                    : $"Changes generate {GeneratedIds.Delay:0.#} s after you stop editing.";
+            }
+            ShowPending();
+            pending.RegisterCallback<AttachToPanelEvent>(_ => GeneratedIds.Changed += ShowPending);
+            pending.RegisterCallback<DetachFromPanelEvent>(_ => GeneratedIds.Changed -= ShowPending);
+            root.Add(pending);
+            buttons.Add(new Button(GeneratedIds.GenerateAll) { text = "Generate now", tooltip = "Generate every ID now: Threadlink ▸ Generate IDs." });
             buttons.Add(new Button(() => WorkspaceWindow.Open().Show(typeof(CodeGenerationPage))) { text = "Open Code Generation" });
             root.Add(buttons);
 
@@ -127,6 +139,20 @@ namespace Threadforge.Threadlink.Editor
             row.Add(summary);
             row.Add(value);
             return row;
+        }
+
+        // IMGUI, for inspectors drawn by Odin or other IMGUI editors.
+        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
+        {
+            var name = property.FindPropertyRelative(nameof(IdDomain.Entry.Name));
+            var summary = property.FindPropertyRelative(nameof(IdDomain.Entry.Summary));
+            var value = property.FindPropertyRelative(nameof(IdDomain.Entry.Value));
+            const float shown = 90,
+                gap = 4;
+            float width = (position.width - shown - 2 * gap) / 3;
+            EditorGUI.PropertyField(new Rect(position.x, position.y, width, position.height), name, GUIContent.none);
+            EditorGUI.PropertyField(new Rect(position.x + width + gap, position.y, 2 * width, position.height), summary, GUIContent.none);
+            EditorGUI.LabelField(new Rect(position.xMax - shown, position.y, shown, position.height), value.intValue == 0 ? "new" : "= " + value.intValue, EditorStyles.miniLabel);
         }
     }
 }

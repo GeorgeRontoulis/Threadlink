@@ -5,7 +5,8 @@ This volume covers authoring in the Unity Editor without writing C#. Engineers d
 | Page | Covers |
 |---|---|
 | [Identifiers and Tombstones](identifiers.md) | How content and other identifiers stay stable through renames, moves and removals. |
-| [Vault: Typed Definitions](vault.md) | The Vault page, field sets, and authoring definitions and variants with inherited overrides. |
+| [Vault: Data and Definitions](vault.md) | The Vault page, Vaults with Authored and Runtime fields, and typed definitions and variants with inherited overrides. |
+| [SOAP: Wiring Without Code](soap.md) | With the optional SOAP package: event channels, listeners, bindings that follow a value, and runtime sets. |
 | [Audio Cues](audio.md) | Creating cues, scene music, audio zones and screen sounds. |
 | [Input Prompts and Rebinding](input-prompts.md) | Button glyphs, placing prompts, and how players rebind controls. |
 | [Localizing Text](localization.md) | String tables for prompts, names and screen text; adding languages. |

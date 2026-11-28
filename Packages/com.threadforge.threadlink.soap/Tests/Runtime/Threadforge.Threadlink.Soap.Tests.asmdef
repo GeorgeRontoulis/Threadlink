@@ -1,0 +1,19 @@
+{
+  "name": "Threadforge.Threadlink.Soap.Tests",
+  "rootNamespace": "Threadforge.Threadlink.Tests",
+  "references": [
+    "GUID:d070546ede129d447aee8ce8072b681c",
+    "GUID:1fe6eb1e655ec8a45bc565c7d7277757"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "autoReferenced": false
+}

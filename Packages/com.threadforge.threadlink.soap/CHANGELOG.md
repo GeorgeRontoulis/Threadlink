@@ -1,0 +1,9 @@
+# Changelog
+
+All notable changes to this package are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [5.0.0]
+
+### Added
+
+- The package: an opt-in ScriptableObject architecture on Threadlink Vaults. Vault Runtime fields are its variables; `VaultReference<T>` reads a constant or a Vault field; `VaultEvent` and typed `VaultEvent<T>` channels deliver events to code and to `VaultEventListener` components; `VaultRuntimeSet<T>` assets track live objects; Vault binding components push field values to UnityEvents without code. Channel listeners and set contents live in the session, never in the assets, so nothing carries over between Play sessions.

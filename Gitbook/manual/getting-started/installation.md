@@ -1,6 +1,6 @@
 # Installation and Project Setup
 
-Threadlink is a set of Unity packages published on [OpenUPM](https://openupm.com), a scoped registry that the Unity Package Manager installs from with dependencies resolved automatically. All Threadlink packages share one version; this manual describes **4.1.0**.
+Threadlink is a set of Unity packages published on [OpenUPM](https://openupm.com), a scoped registry that the Unity Package Manager installs from with dependencies resolved automatically. All Threadlink packages share one version; this manual describes **5.0.0**.
 
 ## Install with the OpenUPM command-line tool
 
@@ -45,7 +45,7 @@ The core includes **Threadlink ▸ Workspace ▸ Hub**: every package with its d
 
 ## What installing does
 
-Installed subsystems join the session automatically: they register at subsystem registration, deploy before the first scene's Awake and are usable from any script. Nothing is added to scenes. Packages with engineering settings work with defaults until you change them in **Project Settings ▸ Threadlink**. Optional integrations inside a package (Aura scene music with Nexus, screen sounds with Aura, uGUI screens) compile only when the package they need is installed.
+Installed subsystems join the session automatically: they register at subsystem registration, deploy before the first scene's Awake and are usable from any script. Nothing is added to scenes. Packages with engineering settings work with defaults until you change them in **Project Settings ▸ Threadlink**. Optional integrations inside a package (Aura scene music with Nexus, screen sounds with Aura, uGUI screens, Vault markers with Timeline) compile only when the package they need is installed.
 
 Scripts in `Assembly-CSharp` see every Threadlink assembly. Assembly definitions reference the assemblies they use, for example `Threadforge.Threadlink` and `Threadforge.Threadlink.Aura`; add `Unity.ResourceManager` when using Addressables scene IDs.
 
@@ -75,6 +75,7 @@ Every package is also available as a `.tgz` archive. In the Package Manager use 
 | `com.threadforge.threadlink.sentinel` | `.Sentinel` | Accounts, platform capabilities and saves |
 | `com.threadforge.threadlink.sentinel.steam` | `.Sentinel.Steam` | Steam provider |
 | `com.threadforge.threadlink.deterministic` | `.Deterministic` | Fixed point and StatelessRNG |
+| `com.threadforge.threadlink.soap` | `.Soap` | Optional: the ScriptableObject architecture on Vaults ([SOAP](../engineer/soap.md)); not part of the whole-framework install |
 | `com.threadforge.threadlink.starter` | `.Starter` | A small complete game ([Starter Project](starter.md)) |
 | `com.threadforge.threadlink.showcase` | `.Showcase` | A runnable demo for every feature ([Showcase](showcase.md)) |
 | `com.threadforge.dependencies.messagepack` | — | MessagePack 3.1.12 runtime, annotations and source generator, used by Sentinel saves |

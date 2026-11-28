@@ -1,5 +1,5 @@
 {
-  "version": "4.1.0",
+  "version": "5.0.0",
   "framework": "com.threadforge.threadlink",
   "registry": "https://package.openupm.com",
   "scopes": [
@@ -8,13 +8,14 @@
   ],
   "framework_excludes": [
     "com.threadforge.threadlink.showcase",
+    "com.threadforge.threadlink.soap",
     "com.threadforge.threadlink.starter"
   ],
   "packages": [
     {
       "name": "com.threadforge.threadlink",
       "displayName": "Threadlink",
-      "description": "The Threadlink core: the subsystem runtime that deploys before the first scene, Iris events, Chronos game time, content loading by generated ID through Addressables, Vault typed definitions and field sets, generated IDs, engineering settings, memory toolkits, project setup and the Editor Workspace with the Runtime monitor, Vault, Code Generation and Content pages.",
+      "description": "The Threadlink core: the subsystem runtime that deploys before the first scene, Iris events, Chronos game time, content loading by generated ID through Addressables, Vault data (designer-built Vaults with Authored and Runtime fields, and typed definitions), generated IDs, engineering settings, memory toolkits, project setup and the Editor Workspace with the Runtime monitor, Vault, Code Generation and Content pages.",
       "family": "Core",
       "documentationUrl": "https://threadforge.gitbook.io/threadlink-documentation/",
       "dependencies": [],
@@ -85,6 +86,17 @@
       "samples": []
     },
     {
+      "name": "com.threadforge.threadlink.soap",
+      "displayName": "Threadlink SOAP",
+      "description": "An opt-in ScriptableObject architecture on Vaults: Vault Runtime fields as variables, constant-or-field references, event channels with listener components, runtime sets and no-code field bindings, with all runtime state kept in the session.",
+      "family": "Toolkits",
+      "documentationUrl": "https://threadforge.gitbook.io/threadlink-documentation/engineer-reference/soap",
+      "dependencies": [
+        "com.threadforge.threadlink"
+      ],
+      "samples": []
+    },
+    {
       "name": "com.threadforge.threadlink.starter",
       "displayName": "Threadlink Starter",
       "description": "A small complete game on Threadlink: menu and gameplay scenes, saves with recovery, settings with rebinding, audio and screens.",
@@ -113,7 +125,8 @@
         "com.threadforge.threadlink.deterministic",
         "com.threadforge.threadlink.dextra",
         "com.threadforge.threadlink.nexus",
-        "com.threadforge.threadlink.sentinel"
+        "com.threadforge.threadlink.sentinel",
+        "com.threadforge.threadlink.soap"
       ],
       "samples": [
         "Showcase"

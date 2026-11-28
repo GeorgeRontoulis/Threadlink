@@ -49,6 +49,42 @@ namespace Threadforge.Threadlink.Editor
             row.Add(high);
             return row;
         }
+
+        // IMGUI, for inspectors drawn by Odin or other IMGUI editors.
+        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
+        {
+            var range = (MinMaxRangeAttribute)attribute;
+            bool whole = property.propertyType == SerializedPropertyType.Vector2Int;
+            if (property.propertyType != SerializedPropertyType.Vector2 && !whole)
+            {
+                EditorGUI.HelpBox(position, label.text + ": [MinMaxRange] needs a Vector2 or Vector2Int field.", MessageType.Warning);
+                return;
+            }
+            EditorGUI.BeginProperty(position, label, property);
+            var value = whole ? (Vector2)property.vector2IntValue : property.vector2Value;
+            float low = value.x,
+                high = value.y;
+            var area = EditorGUI.PrefixLabel(position, label);
+            const float number = 52,
+                gap = 4;
+            int indent = EditorGUI.indentLevel;
+            EditorGUI.indentLevel = 0;
+            EditorGUI.BeginChangeCheck();
+            low = EditorGUI.FloatField(new Rect(area.x, area.y, number, area.height), low);
+            EditorGUI.MinMaxSlider(new Rect(area.x + number + gap, area.y, Mathf.Max(0, area.width - 2 * (number + gap)), area.height), ref low, ref high, range.Min, range.Max);
+            high = EditorGUI.FloatField(new Rect(area.xMax - number, area.y, number, area.height), high);
+            if (EditorGUI.EndChangeCheck())
+            {
+                float min = Mathf.Clamp(Mathf.Min(low, high), range.Min, range.Max);
+                float max = Mathf.Clamp(Mathf.Max(low, high), range.Min, range.Max);
+                if (whole)
+                    property.vector2IntValue = new Vector2Int(Mathf.RoundToInt(min), Mathf.RoundToInt(max));
+                else
+                    property.vector2Value = new Vector2(min, max);
+            }
+            EditorGUI.indentLevel = indent;
+            EditorGUI.EndProperty();
+        }
     }
 
     /// <summary>An <see cref="AnimatorHash"/> as one name field, showing its hash.</summary>
@@ -65,6 +101,14 @@ namespace Threadforge.Threadlink.Editor
             Hint();
             field.TrackPropertyValue(name, _ => Hint());
             return field;
+        }
+
+        // IMGUI, for inspectors drawn by Odin or other IMGUI editors.
+        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
+        {
+            var name = property.FindPropertyRelative("name");
+            label.tooltip = "Animator hash " + Animator.StringToHash(name.stringValue ?? string.Empty) + ". The name, as written in the Animator Controller.";
+            EditorGUI.PropertyField(position, name, label);
         }
     }
 }

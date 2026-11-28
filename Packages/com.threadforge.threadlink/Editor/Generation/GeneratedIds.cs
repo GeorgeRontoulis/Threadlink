@@ -30,6 +30,16 @@ namespace Threadforge.Threadlink.Editor
         void OpenSource() { }
     }
 
+    /// <summary>When Threadlink regenerates IDs after their sources change.</summary>
+    public enum IdGenerationMode
+    {
+        /// <summary>Once edits have settled: <see cref="GeneratedIds.Delay"/> seconds after the last change, and not while a text field is being edited.</summary>
+        Automatic,
+
+        /// <summary>Only on request: <b>Threadlink ▸ Generate IDs</b>, the Code Generation page or a Generate button. Changes are shown as pending until then.</summary>
+        Manual,
+    }
+
     /// <summary>
     /// Writes generated ID classes into the project's <see cref="Folder"/>. Each member keeps a stable key; when a key
     /// disappears its member stays as an [Obsolete] tombstone (recorded in a ledger next to the file), so code that still
@@ -75,7 +85,6 @@ namespace Threadforge.Threadlink.Editor
             Enumeration,
         }
 
-        private static bool requested;
         private static bool ensured;
 
         // Once per Editor update: generated IDs compile in their own assembly with every Threadlink reference they use.
@@ -101,6 +110,9 @@ namespace Threadforge.Threadlink.Editor
 
         /// <summary>Keys recorded for a generated class, including removed (tombstoned) ones. Never reuse them.</summary>
         public static HashSet<string> RecordedKeys(string className) => RecordedKeys(Folder, className);
+
+        /// <summary>Members of a generated class as its ledger records them, removed (tombstoned) ones included.</summary>
+        internal static IReadOnlyList<Member> RecordedMembers(string className) => ReadLedger(Folder + "/" + className + ".cs.ids.json").Members;
 
         /// <summary>Path of a generated class.</summary>
         public static string PathOf(string className) => Folder + "/" + className + ".cs";
@@ -211,8 +223,23 @@ namespace Threadforge.Threadlink.Editor
 
         private const string Obsolete = "[global::System.Obsolete(\"This ID no longer exists in its source.\")]";
 
-        private static Ledger ReadLedger(string ledgerPath) =>
-            File.Exists(ledgerPath) ? JsonUtility.FromJson<Ledger>(File.ReadAllText(ledgerPath)) ?? new Ledger() : new Ledger();
+        private static Ledger ReadLedger(string ledgerPath)
+        {
+            var ledger = File.Exists(ledgerPath) ? JsonUtility.FromJson<Ledger>(File.ReadAllText(ledgerPath)) ?? new Ledger() : new Ledger();
+            foreach (var member in ledger.Members)
+                Upgrade(member);
+            return ledger;
+        }
+
+        // Vault fields were once keyed by name. A ledger written then records name-based constructors, which no longer
+        // compile; its keys are the entries' stable values, which the fields use now.
+        private const string VaultFieldType = "global::Threadforge.Threadlink.VaultField";
+
+        private static void Upgrade(Member member)
+        {
+            if (member.Type == VaultFieldType && member.Value != null && member.Value.Contains("\"") && int.TryParse(member.Key, out int value))
+                member.Value = "new " + VaultFieldType + "(" + value + ")";
+        }
 
         /// <summary>
         /// Makes the assembly that compiles <see cref="Folder"/> reference <paramref name="assembly"/>, for generated code
@@ -265,13 +292,71 @@ namespace Threadforge.Threadlink.Editor
                 .OrderBy(generator => generator.Title, StringComparer.Ordinal)
                 .ToList();
 
-        /// <summary>Runs every generator now.</summary>
+        private const string ModeKey = "Threadlink.IdGeneration.Mode";
+        private const string DelayKey = "Threadlink.IdGeneration.Delay";
+        private const string PendingKey = "Threadlink.IdGeneration.Pending";
+        private static double lastChange;
+        private static bool scheduled;
+
+        /// <summary>
+        /// When IDs regenerate after a source changes. A per-user preference of this project, stored in
+        /// <c>UserSettings/EditorUserSettings.asset</c>.
+        /// </summary>
+        public static IdGenerationMode Mode
+        {
+            get => EditorUserSettings.GetConfigValue(ModeKey) == nameof(IdGenerationMode.Manual) ? IdGenerationMode.Manual : IdGenerationMode.Automatic;
+            set
+            {
+                EditorUserSettings.SetConfigValue(ModeKey, value.ToString());
+                if (value == IdGenerationMode.Automatic && Pending)
+                    Schedule();
+                Changed?.Invoke();
+            }
+        }
+
+        /// <summary>Seconds without source changes before automatic generation runs; 2 by default, from 0.5 to 30.</summary>
+        public static float Delay
+        {
+            get => float.TryParse(EditorUserSettings.GetConfigValue(DelayKey), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float seconds) ? Mathf.Clamp(seconds, 0.5f, 30) : 2;
+            set
+            {
+                EditorUserSettings.SetConfigValue(DelayKey, Mathf.Clamp(value, 0.5f, 30).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                Changed?.Invoke();
+            }
+        }
+
+        /// <summary>Whether a source changed since IDs were last generated. Kept across script reloads in this Editor session.</summary>
+        public static bool Pending
+        {
+            get => SessionState.GetBool(PendingKey, false);
+            private set
+            {
+                if (Pending == value)
+                    return;
+                SessionState.SetBool(PendingKey, value);
+                Changed?.Invoke();
+            }
+        }
+
+        /// <summary>Raised when <see cref="Mode"/>, <see cref="Delay"/> or <see cref="Pending"/> changes.</summary>
+        public static event Action Changed;
+
+        /// <summary>Runs every generator now, importing the results together so scripts compile once.</summary>
         [MenuItem("Threadlink/Generate IDs", priority = 20)]
         public static void GenerateAll()
         {
-            requested = false;
-            foreach (var generator in Generators())
-                Run(generator);
+            Unschedule();
+            Pending = false;
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                foreach (var generator in Generators())
+                    Run(generator);
+            }
+            finally
+            {
+                AssetDatabase.StopAssetEditing();
+            }
         }
 
         /// <summary>Runs one generator, logging instead of throwing when its source is invalid.</summary>
@@ -288,22 +373,84 @@ namespace Threadforge.Threadlink.Editor
             }
         }
 
-        /// <summary>Schedules generation once, after the current import or edit.</summary>
+        /// <summary>
+        /// Notes that a source of generated IDs changed. In <see cref="IdGenerationMode.Automatic"/> mode, generation
+        /// runs once edits settle; each further change restarts the wait. In <see cref="IdGenerationMode.Manual"/> mode
+        /// the change stays <see cref="Pending"/> until generation is requested.
+        /// </summary>
         public static void Request()
         {
-            if (requested)
-                return;
-            requested = true;
-            EditorApplication.delayCall += () =>
-            {
-                if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling)
+            lastChange = EditorApplication.timeSinceStartup;
+            Pending = true;
+            if (Mode == IdGenerationMode.Automatic)
+                Schedule();
+        }
+
+        [InitializeOnLoadMethod]
+        private static void Resume()
+        {
+            // A change noted before a script reload still regenerates afterwards.
+            if (Pending && Mode == IdGenerationMode.Automatic)
+                EditorApplication.delayCall += () =>
                 {
-                    requested = false;
-                    Request();
-                    return;
-                }
-                GenerateAll();
-            };
+                    lastChange = EditorApplication.timeSinceStartup;
+                    Schedule();
+                };
+        }
+
+        /// <summary>Drops a pending change without generating. For tests.</summary>
+        internal static void ForgetPending()
+        {
+            Unschedule();
+            Pending = false;
+        }
+
+        private static void Schedule()
+        {
+            if (scheduled)
+                return;
+            scheduled = true;
+            EditorApplication.update += Tick;
+        }
+
+        private static void Unschedule()
+        {
+            if (!scheduled)
+                return;
+            scheduled = false;
+            EditorApplication.update -= Tick;
+        }
+
+        private static void Tick()
+        {
+            if (Mode == IdGenerationMode.Manual || !Pending)
+            {
+                Unschedule();
+                return;
+            }
+            if (!IsQuiet(EditorApplication.timeSinceStartup))
+                return;
+            GenerateAll();
+        }
+
+        /// <summary>Whether automatic generation may run at <paramref name="now"/>: the delay has passed and nothing is being edited, compiled, imported or played.</summary>
+        internal static bool IsQuiet(double now) =>
+            now - lastChange >= Delay
+            && !EditorApplication.isPlayingOrWillChangePlaymode
+            && !EditorApplication.isCompiling
+            && !EditorApplication.isUpdating
+            && !EditingText();
+
+        // A text field keeps focus while someone types an entry name; generating then would recompile mid-word.
+        private static bool EditingText()
+        {
+            if (EditorGUIUtility.editingTextField)
+                return true;
+            var focused = EditorWindow.focusedWindow?.rootVisualElement?.panel?.focusController?.focusedElement as UnityEngine.UIElements.VisualElement;
+            for (var element = focused; element != null; element = element.parent)
+                if (element is UnityEngine.UIElements.TextField)
+                    return true;
+            return false;
         }
 
         private static Member Clean(Member member)

@@ -252,7 +252,7 @@ namespace Threadlink.User.Examples
 
         private int health;
 
-        private void Start() => health = Vault.Get(definition).Health;
+        private void Start() => health = VaultAPI.Get(definition).Health;
     }
 
     /// <summary>Saves: declare once; Sentinel saves per account, atomically, with conflicts, migration and recovery.</summary>

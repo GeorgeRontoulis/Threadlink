@@ -95,7 +95,14 @@ namespace Threadforge.Threadlink.Editor
                         text = "Create Typed Variant",
                     }
                 );
-            InspectorElement.FillDefaultInspector(root, serializedObject, this);
+            var fields = new VisualElement();
+            DrawFields(fields);
+            root.Add(fields);
+            if (definition is Vault vault)
+            {
+                LockInPlayMode(root, fields);
+                root.Add(new VaultLiveValues(vault));
+            }
             var origins = new VisualElement();
             root.Add(origins);
             void RefreshOrigins()
@@ -141,6 +148,40 @@ namespace Threadforge.Threadlink.Editor
             RefreshOrigins();
             root.TrackSerializedObjectValue(serializedObject, _ => RefreshOrigins());
             return root;
+        }
+
+        // A Vault's authored data is read-only at runtime by design: the game reads the asset itself, and Runtime fields
+        // change in the session, not in the asset. So the asset is not edited while playing.
+        private static void LockInPlayMode(VisualElement root, VisualElement fields)
+        {
+            var note = new HelpBox("Vaults are read-only in Play mode: the running game reads this asset, and Runtime fields change in the session, not here. Edit it after Play mode ends.", HelpBoxMessageType.Info);
+            root.Insert(root.IndexOf(fields), note);
+            void Apply(PlayModeStateChange _ = PlayModeStateChange.EnteredEditMode)
+            {
+                bool playing = EditorApplication.isPlayingOrWillChangePlaymode;
+                fields.SetEnabled(!playing);
+                note.style.display = playing ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+            Apply();
+            root.RegisterCallback<AttachToPanelEvent>(_ => EditorApplication.playModeStateChanged += Apply);
+            root.RegisterCallback<DetachFromPanelEvent>(_ => EditorApplication.playModeStateChanged -= Apply);
+        }
+
+        // With Odin Inspector installed, a definition's fields draw through Odin, so Odin attributes such as ShowIf,
+        // Button or InlineEditor work in definitions; Threadlink's own drawers draw through their IMGUI path there. Field
+        // Vaults keep Unity's inspector: their fields are a Unity-serialized dictionary, which Odin's serialization rules predate.
+        private void DrawFields(VisualElement root)
+        {
+#if ODIN_INSPECTOR
+            if (!(target is Vault))
+            {
+                var tree = Sirenix.OdinInspector.Editor.PropertyTree.Create(serializedObject);
+                root.Add(new IMGUIContainer(() => tree.Draw(true)));
+                root.RegisterCallback<DetachFromPanelEvent>(_ => (tree as IDisposable)?.Dispose());
+                return;
+            }
+#endif
+            InspectorElement.FillDefaultInspector(root, serializedObject, this);
         }
 
         private static Guid FindOrigin(VaultAuthoring source, string property)

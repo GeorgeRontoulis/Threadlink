@@ -2,6 +2,16 @@
 
 All notable changes to this package are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.0.0]
+
+### Added
+
+- The **SOAP** demo: a Vault variable, an event channel answered by a listener component, a text binding and a runtime set, wired together. The Showcase depends on `com.threadforge.threadlink.soap`.
+
+### Changed
+
+- The **Vault** demo also shows a Vault's Authored and Runtime fields: setting and listening to a field, saving and restoring it, and an instance with its own values.
+
 ## [4.1.0]
 
 No changes; released with the framework's shared version.

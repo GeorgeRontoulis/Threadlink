@@ -325,7 +325,7 @@ namespace Threadforge.Threadlink
             internal SaveSlots(SaveAttribute declaration, AccountLocalStores stores)
             {
                 this.stores = stores;
-                var codec = new MessagePackSnapshotCodec<T>(MessagePack.Resolvers.StandardResolver.Instance, SentinelSettings.Current.MaximumSaveBytes);
+                var codec = new MessagePackSnapshotCodec<T>(SentinelResolver.Instance, SentinelSettings.Current.MaximumSaveBytes);
                 Schema = new SnapshotSchema<T>(Identify(declaration.Name), declaration.Version, codec, _ => { });
             }
 

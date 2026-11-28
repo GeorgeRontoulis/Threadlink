@@ -61,7 +61,7 @@ namespace Threadforge.Threadlink.Starter
         public override int SchemaVersion => 2;
 
         /// <summary>Prepares this definition alone.</summary>
-        public PreparedLevel Prepare() => Vault.Get(this);
+        public PreparedLevel Prepare() => VaultAPI.Get(this);
 
         /// <inheritdoc />
         protected override void ValidateAuthoring()

@@ -4,14 +4,15 @@
 
 # Threadlink Framework
 
-**Threadlink** is a modular framework for Unity 6.6 that packages the systems every game rebuilds: session-wide subsystems, events, content loading, scene transitions, input and screens, audio, typed definitions, transactional saves and platform services. Scenes, prefabs and components stay ordinary Unity content; engineering settings live in Project Settings and designers edit data.
+**Threadlink** is a modular framework for Unity 6.6 that packages the systems every game rebuilds: session-wide subsystems, events, content loading, scene transitions, input and screens, audio, designer-built data and typed definitions, transactional saves and platform services. Scenes, prefabs and components stay ordinary Unity content; engineering settings live in Project Settings and designers edit data.
 
 - **A self-deploying core.** Subsystems derive from `ThreadlinkSubsystem<T>`, register through a bundled source generator and deploy before the first scene. `Instance` and `TryGetSingleton` reach them from anywhere.
-- **Codenamed features.** Iris (events), Nexus (scenes), Dextra (input, screens, interaction), Aura (audio), Sentinel (accounts, saves and platforms such as Steam) and Vault (typed definitions).
+- **Codenamed features.** Iris (events), Nexus (scenes), Dextra (input, screens, interaction), Aura (audio), Sentinel (accounts, saves and platforms such as Steam) and Vault (designer-built data with read-only tuning values and per-session game state, and typed definitions).
 - **Generated, type-safe IDs.** Scenes, input actions, Addressables content, audio categories, platform data and your own ID domains are generated as typed IDs with stable values and tombstones, never strings.
 - **Addressables as the source of truth.** The Content mapping ticks the entries game code loads by ID; prefabs load as GameObjects or their root components.
 - **Zero-allocation async.** Asynchronous APIs return [UniTask](https://github.com/Cysharp/UniTask).
 - **Deterministic and memory toolkits.** Fixed point, stateless random streams, native memory with stable hashing, and inline collections.
+- **An optional ScriptableObject architecture.** Event channels, runtime sets, constant-or-field references and no-code bindings on Vaults, with all runtime state kept in the session.
 
 ## Packages
 
@@ -24,10 +25,11 @@
 | `com.threadforge.threadlink.sentinel` | Accounts, platform capabilities and transactional saves |
 | `com.threadforge.threadlink.sentinel.steam` | Steam for Sentinel, through Unity's Steamworks package or Steamworks.NET |
 | `com.threadforge.threadlink.deterministic` | Fixed point and StatelessRNG |
+| `com.threadforge.threadlink.soap` | Optional: the ScriptableObject architecture on Vaults |
 | `com.threadforge.threadlink.starter` | A small complete game built on Threadlink |
 | `com.threadforge.threadlink.showcase` | A runnable demo of every feature |
 
-Every first-party package shares one version: **1.0.0**. The packages live in [`Packages`](Packages).
+Every first-party package shares one version: **5.0.0**. The packages live in [`Packages`](Packages).
 
 ## Requirements
 
@@ -52,7 +54,7 @@ The reference manual is a GitBook space in [`Gitbook/manual`](Gitbook/manual/REA
 | Start here | |
 |---|---|
 | [Introduction](Gitbook/manual/README.md) | What the manual covers and how it is organised. |
-| [Designer Reference](Gitbook/manual/designer/README.md) | Content mapping, Vault, audio, input prompts and ID domains. No C#. |
+| [Designer Reference](Gitbook/manual/designer/README.md) | Content mapping, Vault, SOAP wiring, audio, input prompts and ID domains. No C#. |
 | [Engineer Reference](Gitbook/manual/engineer/README.md) | Architecture, subsystems, the feature APIs, code generation and tooling. |
 | [Reference](Gitbook/manual/reference/menus-and-assets.md) | Menus, asset creation, subsystem access and terminology. |
 

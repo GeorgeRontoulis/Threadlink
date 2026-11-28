@@ -17,18 +17,18 @@ namespace Threadforge.Threadlink.Editor.Tests
         }
 
         [Test]
-        public void FieldSetsAreCreatableFromTheVaultPage()
+        public void VaultsAreCreatableFromTheVaultPage()
         {
             var types = VaultPage.CreatableTypes();
-            Assert.That(types, Does.Contain((typeof(VaultFieldSetAsset), "Threadlink/Vault/Field Set")));
+            Assert.That(types, Does.Contain((typeof(Vault), "Threadlink/Vault")));
             Assert.That(types.Select(entry => entry.type), Has.All.Matches<Type>(type => typeof(VaultAuthoring).IsAssignableFrom(type) && !type.IsAbstract));
         }
 
         [Test]
         public void CreatedAndDuplicatedDefinitionsHaveTheirOwnIdentity()
         {
-            var created = VaultPage.Create(typeof(VaultFieldSetAsset), Folder);
-            Assert.That(AssetDatabase.GetAssetPath(created), Does.StartWith(Folder + "/New Vault Field Set Asset"));
+            var created = VaultPage.Create(typeof(Vault), Folder);
+            Assert.That(AssetDatabase.GetAssetPath(created), Does.StartWith(Folder + "/New Vault"));
             Assert.That(created.Identity, Is.Not.EqualTo(Guid.Empty));
             Assert.That(created.AuthoredVersion, Is.EqualTo(created.SchemaVersion));
             Assert.That(VaultPage.Selected, Is.SameAs(created));

@@ -14,8 +14,8 @@
 ## Adding tunable values without code
 
 1. Add the value's ID to an ID domain that extends **Vault fields** (for example `Damage`).
-2. Create a field set (**Create ▸ Threadlink ▸ Vault ▸ Field Set**), add the field, choose its kind and enter the value.
-3. Tell engineering the field set and the ID, such as `VaultFields.Damage`.
+2. Create a Vault (**Create ▸ Threadlink ▸ Vault**), add the field, choose **Authored** for tuning data or **Runtime** for state the game changes, then choose its kind and enter the value.
+3. Tell engineering the Vault and the ID, such as `VaultFields.Damage`.
 
 ## Tuning a definition
 

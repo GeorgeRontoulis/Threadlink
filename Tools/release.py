@@ -40,6 +40,7 @@ TOPICS = {
     "sentinel": ["services", "data-management"],
     "sentinel.steam": ["integration", "services"],
     "deterministic": ["utilities"],
+    "soap": ["frameworks", "data-management"],
     "starter": ["frameworks"],
     "showcase": ["frameworks"],
     "dependencies.messagepack": ["data-management"],
@@ -49,7 +50,7 @@ IMAGE = f"https://raw.githubusercontent.com/GeorgeRontoulis/Threadlink/{BRANCH}/
 
 # name suffix: (display name, description, family, manual page, keywords)
 CATALOG = {
-    "": ("Threadlink", "The Threadlink core: the subsystem runtime that deploys before the first scene, Iris events, Chronos game time, content loading by generated ID through Addressables, Vault typed definitions and field sets, generated IDs, engineering settings, memory toolkits, project setup and the Editor Workspace with the Runtime monitor, Vault, Code Generation and Content pages.",
+    "": ("Threadlink", "The Threadlink core: the subsystem runtime that deploys before the first scene, Iris events, Chronos game time, content loading by generated ID through Addressables, Vault data (designer-built Vaults with Authored and Runtime fields, and typed definitions), generated IDs, engineering settings, memory toolkits, project setup and the Editor Workspace with the Runtime monitor, Vault, Code Generation and Content pages.",
          "Core", "README.md", ["framework", "architecture", "subsystems", "events", "addressables", "definitions"]),
     "nexus": ("Threadlink Nexus", "Scene transitions that load and prepare the next scene before presenting it and keep the current scene on failure, for Build Profile and Addressables scenes.",
               "Scenes", "engineer/nexus.md", ["scenes", "transitions", "loading"]),
@@ -63,13 +64,15 @@ CATALOG = {
                        "Platform", "engineer/sentinel/modules.md", ["steam", "steamworks", "platform"]),
     "deterministic": ("Threadlink Deterministic", "Fixed-point numbers, vectors and rotations, and stateless seeded random streams that give identical results on every machine.",
                       "Toolkits", "engineer/deterministic/README.md", ["deterministic", "fixed point", "random", "lockstep"]),
+    "soap": ("Threadlink SOAP", "An opt-in ScriptableObject architecture on Vaults: Vault Runtime fields as variables, constant-or-field references, event channels with listener components, runtime sets and no-code field bindings, with all runtime state kept in the session.",
+             "Toolkits", "engineer/soap.md", ["soap", "scriptableobject", "events", "variables", "architecture"]),
     "starter": ("Threadlink Starter", "A small complete game on Threadlink: menu and gameplay scenes, saves with recovery, settings with rebinding, audio and screens.",
                 "Samples", "getting-started/starter.md", ["starter", "template", "sample"]),
     "showcase": ("Threadlink Showcase", "A gallery of runnable demos for every Threadlink feature, opened from the Threadlink Hub.",
                  "Samples", "getting-started/showcase.md", ["showcase", "samples", "demo"]),
 }
-# Sample compositions are not part of the complete framework install.
-NOT_IN_FRAMEWORK = {"starter", "showcase"}
+# Sample compositions and opt-in workflows are not part of the complete framework install.
+NOT_IN_FRAMEWORK = {"starter", "showcase", "soap"}
 SECTIONS = {"getting-started": "getting-started", "foundations": "foundations", "designer": "designer-reference",
             "engineer": "engineer-reference", "reference": "reference"}
 
@@ -187,7 +190,9 @@ def check():
         if not (folder / "LICENSE.md").exists():
             problems.append(f"{name}: missing LICENSE.md")
         changelog = (folder / "CHANGELOG.md").read_text(encoding="utf-8") if (folder / "CHANGELOG.md").exists() else ""
-        if f"## [{data['version']}]" not in changelog:
+        # A package that has never been released yet lists only its Unreleased changes.
+        unreleased = "## [Unreleased]" in changelog and not re.search(r"^## \[\d+\.\d+\.\d+\]", changelog, re.M)
+        if f"## [{data['version']}]" not in changelog and not unreleased:
             problems.append(f"{name}: CHANGELOG.md has no [{data['version']}] entry")
         for item in folder.rglob("*"):
             relative = item.relative_to(folder)

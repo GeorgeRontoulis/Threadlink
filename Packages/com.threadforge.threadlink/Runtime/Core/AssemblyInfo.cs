@@ -18,3 +18,10 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("Threadforge.Threadlink.Sentinel.Tests")]
 [assembly: InternalsVisibleTo("Threadforge.Threadlink.Sentinel.Steam")]
 [assembly: InternalsVisibleTo("Threadforge.Threadlink.Sentinel.Steam.Tests")]
+[assembly: InternalsVisibleTo("Threadforge.Threadlink.Timeline")]
+[assembly: InternalsVisibleTo("Threadforge.Threadlink.Timeline.Tests")]
+[assembly: InternalsVisibleTo("Threadforge.Threadlink.Soap")]
+[assembly: InternalsVisibleTo("Threadforge.Threadlink.Soap.Editor")]
+[assembly: InternalsVisibleTo("Threadforge.Threadlink.Soap.Tests")]
+// The Showcase stands in for designer-authored Vaults (ShowcaseVaults).
+[assembly: InternalsVisibleTo("Threadforge.Threadlink.Showcase")]
