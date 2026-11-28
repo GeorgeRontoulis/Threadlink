@@ -36,4 +36,4 @@ An **Audio Zone** (**Add Component ▸ Threadlink ▸ Aura ▸ Audio Zone**) low
 
 ## Scene music
 
-Scene music is designer data: add **Threadlink ▸ Aura ▸ Scene Music** to a scene and assign a looping cue. When the scene starts, Aura crossfades to it. With Nexus installed, the cue's audio is also loaded while the scene is being prepared and the music starts as the scene is presented.
+Scene music is designer data: add **Scene Music** (**Add Component ▸ Threadlink ▸ Aura ▸ Scene Music**) to an object in the scene and assign a looping cue. When the scene starts, Aura crossfades to it. With Nexus installed, the cue's audio is also loaded while the scene is being prepared and the music starts as the scene is presented.

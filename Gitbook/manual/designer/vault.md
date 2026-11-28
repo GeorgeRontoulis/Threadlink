@@ -28,11 +28,14 @@ A **Vault** holds the values of one entity, for data that does not need its own 
 
 A Runtime field's changing value lives in the running game, never in the asset: the asset keeps what you authored, and every Play session and every launch of the game starts from it. Leaving Play mode therefore never leaves a changed Vault behind. Vaults are read-only while the game plays: edit them in Edit mode.
 
-The field IDs come from an [ID domain](identifiers.md#your-own-id-domains) that extends **Vault fields**: add an entry there to make a new field available. The Vault stores each field's permanent value, so renaming the entry in its domain keeps every Vault that uses it. Each field appears once in a Vault. To make a family of similar Vaults, set a **Parent**: the Vault inherits every field of its parent, and fields you add replace the inherited ones of the same ID. **Create Typed Variant** in the Inspector makes such a child. A child that inherits a Runtime field keeps its own runtime value. The game can also give each entity made from one Vault, such as every goblin in a level, its own Runtime values, and it can save Runtime values with the player's game: a save keeps only the values that changed, so a loaded game picks up values you retuned since.
+- **Field IDs** come from an [ID domain](identifiers.md#your-own-id-domains) that extends **Vault fields**: add an entry there to make a new field available. The Vault stores each field's permanent value, so renaming the entry keeps every Vault that uses it. Each field appears once in a Vault.
+- **Families of Vaults:** set a **Parent**, and the Vault inherits every field of its parent; fields you add replace the inherited ones of the same ID. **Create Typed Variant** in the Inspector makes such a child. A child that inherits a Runtime field keeps its own runtime value.
+- **One copy per entity:** the game can give each entity made from one Vault, such as every goblin in a level, its own Runtime values.
+- **Saved games** keep only the Runtime values that changed, so a loaded game picks up values you retuned since it was saved.
 
 ### Watching Runtime values
 
-In Play mode, a Vault's Inspector, and the Vault page with it, shows **Runtime values (this session)**: each Runtime field's current value, inherited ones included. Fields the game changed are highlighted, with their authored value beside them, and the panel counts the entities with their own values. It refreshes while the game runs. The **Runtime** monitor (**Threadlink ▸ Workspace ▸ Runtime**) lists every changed Vault with its changed values.
+In Play mode, a Vault's Inspector, and the Vault page with it, shows **Runtime values (this session)**: each Runtime field's current value, inherited ones included. Fields the game changed are highlighted, with their authored value beside them, and the panel counts the entities with their own values. It refreshes while the game runs. The Runtime monitor (**Threadlink ▸ Runtime Monitor**) lists every changed Vault with its changed values.
 
 ### Setting Runtime fields from a cutscene
 

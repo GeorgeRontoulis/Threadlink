@@ -22,6 +22,7 @@ When the game needs a fixed list of names, such as enemy kinds, spawn points or 
 - An entry's value is fixed when you add it; renaming it keeps the value, so anything that already uses it keeps working.
 - Removing an entry keeps it as an obsolete tombstone in the code until engineers update the code that uses it. Its value is never reused.
 - Set **Owner** to **Design** for lists designers maintain; the asset then lives in `Design/Identifiers`.
+- **Extends** adds the entries to a built-in list instead of generating a new type: choose **Vault fields** for the field IDs of [Vaults](vault.md#vaults), or **Random domains (StatelessRNG)** with the Deterministic package.
 
 ## Deterministic domains
 

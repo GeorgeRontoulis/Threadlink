@@ -23,11 +23,12 @@ goblin.Set(VaultFields.Health, goblin.Get<int>(VaultFields.Health) - damage);
 | `Set<T>(field, value)` | Sets a Runtime field for the rest of the session. Throws when no Vault has the field, it is Authored, it holds another type, or no Threadlink session is running. A reference field takes an asset of any type it holds, such as a sprite for an `ObjectReference`. |
 | `TrySet<T>(field, value)` | The same, returning false instead of throwing. |
 | `Reset(field)`, `ResetAll()` | Returns a Runtime field, or every Runtime field of this Vault, to its authored value. |
-| `Subscribe<T>(field, callback)` | Calls the callback whenever the Runtime field changes ([Listening to changes](#listening-to-changes)). |
-| `CreateInstance()` | An entity's own Runtime fields over this Vault's authored data ([Instances](#instances)). |
+| `Subscribe<T>(field, callback)`, `Subscribe<T>(field, owner, callback)` | Calls the callback whenever the Runtime field changes ([Listening to changes](#listening-to-changes)). |
+| `CreateInstance()`, `CreateInstance(owner)` | An entity's own Runtime fields over this Vault's authored data ([Instances](#instances)). |
 | `Capture()`, `Restore(snapshot)` | The changed Runtime fields, for a save, and putting them back ([Saving Runtime fields](#saving-runtime-fields)). |
 | `IsRuntime(field)` | Whether the field is a Runtime field. |
 | `Contains(field)`, `Find(field)` | Whether the Vault or a parent has the field, and its authored `VaultValue`. |
+| `Parent` | The Vault this one inherits from, or null. Set in the Inspector only. |
 | `Fields`, `Count` | The fields authored on this Vault, without inherited ones. |
 
 Reads and writes allocate nothing once a Runtime field has been set in the session; the first `Set` of a field creates its runtime value. A read with the wrong type only returns false, and reading a number or vector as `object` is the one read that boxes. Use Vaults from the main thread.
@@ -48,6 +49,31 @@ Runtime fields are game state. Their runtime values live in `VaultAPI`, the sess
 - Outside a session, such as in Edit mode tools, reads return authored values and `Set` throws.
 - The **Runtime** monitor's Vault entry counts the Vaults and fields changed this session, the instances and the field listeners, and lists each changed Vault with its changed values. In Play mode a Vault's Inspector shows its live Runtime values.
 - In the Editor, fields are named by their generated names in messages and tools (`VaultField.ToString()` returns `Health`); in players a field shows its value.
+
+### Kinds and keys
+
+Every kind can be Authored or Runtime.
+
+| Kind (`VaultValue.…`) | Read as |
+| --- | --- |
+| `Integer`, `Long`, `Float`, `Double`, `Boolean`, `Text` | `int`, `long`, `float`, `double`, `bool`, `string` |
+| `Vector2`, `Vector3`, `Vector4`, `Vector2Int`, `Vector3Int`, `Color` | The Unity type of the same name |
+| `Rotation` | `Quaternion` (authored as Euler angles) |
+| `ObjectReference` | The referenced asset, such as a `Sprite`, `AudioCue` or prefab |
+
+A project adds a kind by deriving a `[Serializable]` class from `VaultValue<T>`, or from `VaultValue.Stored<T>` to keep the value as one serialized field. Expose the value only through `Value`, without setters. The kind then appears in the Vault's kind picker:
+
+```csharp
+[Serializable]
+public sealed class DamageRange : VaultValue.Stored<Vector2>
+{
+    public DamageRange() : base(new Vector2(5, 10)) { }
+}
+```
+
+The keys are generated: an [ID domain](editor-tooling.md#id-domains) that extends **Vault fields** generates `VaultFields.Name`, a `VaultField` holding the entry's stable integer value, so a misspelled field is a compile error. Assets and code store that value, never the name: renaming the entry renames the generated member and keeps every Vault that uses it. Zero is no field. Fields of type `VaultField` show a dropdown of the project's Vault fields.
+
+Being a dictionary, a Vault holds each field once. The **Vault** validator reports a field without an ID or a value, and warns about a field no ID domain defines.
 
 ### Listening to changes
 
@@ -135,31 +161,6 @@ private void OnAttack(VaultAnimationEvent attack)
 ```
 
 `VaultAnimationEvent` carries the `Animator`, the `Vault` and the Unity `AnimationEvent` with its other parameters. Subscriptions end with their token, their owner or the component. An event without a Vault is reported as a warning.
-
-### Kinds and keys
-
-Every kind can be Authored or Runtime.
-
-| Kind (`VaultValue.…`) | Read as |
-| --- | --- |
-| `Integer`, `Long`, `Float`, `Double`, `Boolean`, `Text` | `int`, `long`, `float`, `double`, `bool`, `string` |
-| `Vector2`, `Vector3`, `Vector4`, `Vector2Int`, `Vector3Int`, `Color` | The Unity type of the same name |
-| `Rotation` | `Quaternion` (authored as Euler angles) |
-| `ObjectReference` | The referenced asset, such as a `Sprite`, `AudioCue` or prefab |
-
-A project adds a kind by deriving a `[Serializable]` class from `VaultValue<T>`, or from `VaultValue.Stored<T>` to keep the value as one serialized field. Expose the value only through `Value`, without setters. The kind then appears in the Vault's kind picker:
-
-```csharp
-[Serializable]
-public sealed class DamageRange : VaultValue.Stored<Vector2>
-{
-    public DamageRange() : base(new Vector2(5, 10)) { }
-}
-```
-
-The keys are generated: an [ID domain](editor-tooling.md#id-domains) that extends **Vault fields** generates `VaultFields.Name`, a `VaultField` holding the entry's stable integer value, so a misspelled field is a compile error. Assets and code store that value, never the name: renaming the entry renames the generated member and keeps every Vault that uses it. Zero is no field. Fields of type `VaultField` show a dropdown of the project's Vault fields.
-
-Being a dictionary, a Vault holds each field once. The **Vault** validator reports a field without an ID or a value, and warns about a field no ID domain defines.
 
 ## Typed definitions
 
@@ -278,13 +279,13 @@ A variant must have its parent's schema and version. `VaultOverride<T>.Resolve` 
 
 ### Authoring versions
 
-A new asset gets a permanent identity (a GUID) and its type's current `SchemaVersion`; moving or renaming it keeps both. When you change an authoring class's fields:
+A new asset gets a permanent identity (a GUID) and its type's current `SchemaVersion`, recorded when it is created; moving or renaming it keeps both. An authoring class that overrides `Awake` or `OnValidate` calls the base method. When you change an authoring class's fields:
 
 1. Raise `SchemaVersion`.
 2. Override `MigrateAuthoring(sourceVersion)` to convert fields from each older version.
 3. Have designers run **Apply Explicit Authoring Migration** on the listed assets in Edit mode, or **Migrate All** on the Workspace's Vault page, which lists them. Each migration records Undo and restores the asset if the conversion throws.
 
-`Vault` itself is at version 2. Version 1 is the Threadlink 4.1 field set (`VaultFieldSetAsset`), whose assets now load as Vaults that fail validation until migrated; the migration converts each field to an Authored field keyed by its stable value, resolved through the project's Vault field ID domains and their ledger ([Migrations](../designer/vault.md#authoring-migrations)).
+`Vault` itself is at version 2. Version 1 is the Threadlink 4.1 field set (`VaultFieldSetAsset`), whose assets load as Vaults that fail validation until migrated; the migration converts each field to an Authored field keyed by its stable value, resolved through the project's Vault field ID domains and their ledger ([Migrations](../designer/vault.md#authoring-migrations)).
 
 Players never upgrade definitions on their own, so migrate every asset before building. Authoring versions are unrelated to save-file versions ([Serialization](serialization.md#versions-and-migrations)).
 

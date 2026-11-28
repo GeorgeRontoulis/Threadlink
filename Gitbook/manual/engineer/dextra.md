@@ -73,7 +73,7 @@ Closing on Back is opt-in, so a main menu never closes by accident; HUD screens 
 
 `ScreenOpened` and `ScreenClosed` announce every screen on Iris, and `GameplayInputBlockChanged` announces when the first blocking screen opens and the last one closes: pause gameplay, show the cursor, hide the HUD.
 
-Components implementing `IScreenListener` on a screen hear when it shows, hides and regains focus. With Aura installed, **Threadlink ▸ Dextra ▸ Screen Sounds** plays open, close and focus cues; a rejected sound never affects the screen.
+Components implementing `IScreenListener` on a screen hear when it shows, hides and regains focus. With Aura installed, **Screen Sounds** (**Add Component ▸ Threadlink ▸ Dextra ▸ Screen Sounds**) plays open, close and focus cues; a rejected sound never affects the screen.
 
 ## Interaction
 
@@ -96,6 +96,6 @@ public sealed class Chest : Interactable
 promptLabel.text = sensor.Prompt?.GetLocalizedString() ?? string.Empty;
 ```
 
-Add **Threadlink ▸ Dextra ▸ Interaction Sensor** to the player. Every frame it finds interactables through 3D or 2D physics within its radius and selects the closest available one; `sensor.Prompt` is the selected target's prompt, a `LocalizedString` (null when nothing is selected), and `await sensor.InteractAsync()` runs one interaction at a time. Iris publishes `InteractionTargetChanged` when the selection changes. Objects that cannot derive from `Interactable` implement `IInteractable`.
+Add an **Interaction Sensor** (**Add Component ▸ Threadlink ▸ Dextra ▸ Interaction Sensor**) to the player. Every frame it finds interactables through 3D or 2D physics within its radius and selects the closest available one; `sensor.Prompt` is the selected target's prompt, a `LocalizedString` (null when nothing is selected), and `await sensor.InteractAsync()` runs one interaction at a time. Iris publishes `InteractionTargetChanged` when the selection changes. Objects that cannot derive from `Interactable` implement `IInteractable`.
 
 Prompts are Unity Localization string table entries, picked in the **Prompt** field. Read one with `GetLocalizedString()` when the selection or the language changes, or bind it to a UI Toolkit property so it follows the language by itself. Use `LocalizedString` for any other player-visible text an interactable owns; see [Localizing Text](../designer/localization.md).

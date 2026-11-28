@@ -13,7 +13,7 @@ Open **Threadlink ▸ Workspace** for a UI Toolkit window, in the Threadlink the
 | Code Generation | Core | Every code generator: generated IDs and their sources, ID domains, the Content mapping and subsystem registration |
 | Rendering | Core | The render pipeline: packages, the default and per-quality-level pipeline assets, pipeline and renderer assets |
 | Content | Core | The Content mapping: every Addressables group with a toggle per entry, Apply, labels and problems |
-| Vault | Core | Every Vault definition, searchable and grouped by type, with the selected one's Inspector; New, Duplicate and Delete; pending migrations |
+| Vault | Core | Every Vault and typed definition, searchable and grouped by type, with the selected one's Inspector (and a Vault's live Runtime values in Play mode); New, Duplicate and Delete; pending migrations and **Migrate All** |
 | Input | Dextra | Input action assets and the Input System settings |
 | Localization | Dextra | Localization setup, locales, string tables and their folders |
 | Starter | Starter | Sample import, build-scene setup and starter content checks |
@@ -143,7 +143,7 @@ An **ID domain** is a project-defined list of IDs: create one on the Code Genera
 | --- | --- | --- |
 | Its own enumeration | `public enum <AssetName> : int` with `None = 0` and one member per entry | `EnemyKind.Goblin`; a serialized `EnemyKind` field is a dropdown in the Inspector |
 | Random domains (StatelessRNG) | Members of `RandomDomains`, each a `StatelessRNG.Domain` | `rng.CreateStream(RandomDomains.Loot, chestID)` |
-| Vault fields | Members of `VaultFields`, each a `VaultField` | `fields.Get<int>(VaultFields.Damage)` |
+| Vault fields | Members of `VaultFields`, each a `VaultField` | `goblin.Get<int>(VaultFields.Damage)` |
 
 - Each entry receives a value when it is added, starting from a hash of its name (for random domains, the value `StatelessRNG.Domain.Named` would give). Renaming an entry keeps its value, so serialized enum fields, saves and replays stay valid.
 - Removing an entry keeps it as an obsolete tombstone, and its value is never handed out again. Deleting a domain keeps its type with every member obsolete.

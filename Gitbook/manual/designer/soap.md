@@ -21,7 +21,7 @@ In Play mode the channel's Inspector shows its listeners and how often it was ra
 Add a binding beside what shows the value, from **Add Component ▸ Threadlink ▸ SOAP ▸ Bindings**, assign the Vault and field, and fill in **Changed**:
 
 - **Text Binding** writes any field as text through a **Format**, such as `HP {0}` or `{0:0.0} m/s`, for a label or text component.
-- **Int**, **Float**, **Bool**, **Vector3** and **Object Binding** pass the value itself, such as to a slider or an image.
+- **Int**, **Float**, **Bool**, **Vector3** and **Object Binding** pass the value itself, such as a **Float Binding** to a slider's value or a **Bool Binding** to a GameObject's active state. Choose the target's function under the dynamic entries of **Changed**, so it receives the value.
 
 **Pass On Enable** sets the target when it appears, so it starts up to date.
 

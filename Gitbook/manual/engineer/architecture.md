@@ -93,7 +93,7 @@ Framework subsystems follow the same pattern and expose their API as static meth
 | --- | --- | --- |
 | Composition and behavior | Code: subsystems, components, save types | Engineers |
 | Engineering settings | `ThreadlinkSettings<T>` assets in `Engineering/Configs` or the folder chosen on the Workspace's Configuration page, edited only in **Project Settings ▸ Threadlink**, read-only in the Inspector, preloaded in players | Engineers |
-| Designer data | Assets and scene components: `AudioCue`, `SceneMusic`, `VaultAsset`, screen documents, tuning values | Designers |
+| Designer data | Assets and scene components: `AudioCue`, `SceneMusic`, `Vault`, `VaultAsset` definitions, screen documents, SOAP channels and bindings, tuning values | Designers |
 
 Designer data holds values and data shapes only: it never selects services or wiring. Where engineers offer a choice of data types, through a `[SerializeReference]` field with `[SerializeReferenceButton]`, designers pick among those types.
 

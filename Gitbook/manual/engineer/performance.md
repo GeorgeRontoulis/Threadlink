@@ -5,6 +5,7 @@
 - Warmed synchronous `Iris.Publish` and installed frame delivery allocate no managed memory, excluding consumer callbacks. The maintained runtime suites verify this with an allocation instrument that must first detect a known allocation.
 - Awaited publication adds no allocation of its own. Asynchronous APIs return UniTask, whose async machinery is pooled; an `async UniTask` call that completes synchronously allocates nothing in release builds. The Editor compiles in Debug mode, where each `async` method call allocates its state machine once, so the runtime suites compare awaited publication against a plain `async UniTask` call.
 - Disabled diagnostics capture allocates nothing per operation.
+- Vault reads, writes and field-listener notifications allocate nothing once a Runtime field has been set in the session, on a Vault or an instance, and so does raising a SOAP event channel. The maintained suites measure these too.
 
 Other operations allocate where their contract requires it: subscriptions and posts allocate records, suspended async work allocates state machines, content requests allocate request records, and serialization allocates its output. Keep those out of per-frame loops.
 
@@ -33,6 +34,7 @@ Diagnostics, Editor Mono, same machine, Unity 6000.6.9f1, 101 samples after warm
 | Practice | Rationale |
 |---|---|
 | Subscribe once and keep the token; dispose it with its owner. | Subscription churn allocates; publication does not. |
+| Subscribe with a method group or a cached delegate, not a new lambda per call. | The delegate is the subscription's one allocation. |
 | Post from workers with `Iris.TryPost`; posts arrive at the next Update. | Ingress is bounded and rejects instead of growing. |
 | Keep replay-sensitive logic in `FP` and `StatelessRNG`. | Hardware floating point and `UnityEngine.Random` are not reproducible across machines. |
 | Keep state that is copied, hashed or saved byte for byte in [Memory](memory.md) blocks. | Raw-byte hashing is stable only when layout and padding are. |

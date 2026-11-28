@@ -7,7 +7,7 @@
 
 ![Powered by Threadlink. Weaving worlds together.](Threadlink_Banner.png)
 
-**Threadlink** is a Unity framework for the systems every game rebuilds: events, game time and pausing, content loading, scene transitions, input and screens, audio, typed definitions, transactional saves, platform services, deterministic simulation and diagnostics. Each feature is a **subsystem** that Threadlink deploys before the first scene and reaches from anywhere: `Iris.Publish`, `Chronos.Pause`, `Nexus.LoadAsync`, `Aura.Play`, `Dextra.Player`, `Sentinel.Saves`, `VaultAPI.Get`, `Content.LoadAsync`. Your own systems are subsystems too.
+**Threadlink** is a Unity framework for the systems every game rebuilds: events, game time and pausing, content loading, scene transitions, input and screens, audio, designer-built data and typed definitions, transactional saves, platform services, deterministic simulation and diagnostics. Each feature is a **subsystem** that Threadlink deploys before the first scene and reaches from anywhere: `Iris.Publish`, `Chronos.Pause`, `Nexus.LoadAsync`, `Aura.Play`, `Dextra.Player`, `Sentinel.Saves`, `VaultAPI.Get`, `Content.LoadAsync`. Your own systems are subsystems too. An optional package adds a ScriptableObject workflow, [SOAP](#soap-scriptableobject-architecture), for teams that wire game logic through assets in the Inspector.
 
 This is the reference for the Threadlink packages, their Editor tooling and their authoring workflows.
 
@@ -17,8 +17,8 @@ This is the reference for the Threadlink packages, their Editor tooling and thei
 |---|---|---|
 | [Getting Started](#requirements) | All | Requirements, installation from OpenUPM, the Showcase and the starter project. |
 | [Foundations](#purpose) | All | Purpose, package families and dependency rules. |
-| [Designer Reference](#designer-reference) | Content authors | Identifiers and tombstones, typed definitions, audio cues, input prompts, localized text and content registration. Requires no C#. |
-| [Engineer Reference](#engineer-reference) | Programmers | Architecture and the API of every package, saving and platform providers, deterministic and memory tooling, diagnostics, Editor tooling and performance. |
+| [Designer Reference](#designer-reference) | Content authors | Identifiers and tombstones, Vaults and typed definitions, SOAP wiring, audio cues, input prompts, localized text and content registration. Requires no C#. |
+| [Engineer Reference](#engineer-reference) | Programmers | Architecture and the API of every package, Vaults and the optional SOAP package, saving and platform providers, deterministic and memory tooling, diagnostics, Editor tooling and performance. |
 | [Reference](#subsystem-access) | All | Subsystem access, menus and asset-creation entries, terminology. |
 
 > API names, menu paths and asset-creation entries in this manual come from the package source. Where a capability needs hardware, an account or an SDK to verify, the page says so.
@@ -26,7 +26,7 @@ This is the reference for the Threadlink packages, their Editor tooling and thei
 ## Where to start
 
 - **New to Threadlink:** [Installation and Project Setup](#installation-and-project-setup), then open the [Showcase](#showcase) from **Threadlink ▸ Workspace ▸ Hub**, then the [Starter Project](#starter-project).
-- **Designers:** [Registering Content](#registering-content) and [Vault: Data and Definitions](#vault-data-and-definitions).
+- **Designers:** [Registering Content](#registering-content), [Vault: Data and Definitions](#vault-data-and-definitions) and, with the SOAP package, [SOAP: Wiring Without Code](#soap-wiring-without-code).
 - **Engineers:** [Architecture](#architecture), [Subsystem Access](#subsystem-access) and [Iris](#iris-event-dispatch).
 
 ---
@@ -63,8 +63,8 @@ Threadlink packages declare Unity **6000.6**; the reference project and the star
 |---|---|
 | Universal or High Definition Render Pipeline (`com.unity.render-pipelines.universal`, `com.unity.render-pipelines.high-definition`), shipped with the Editor | Managed on **Threadlink ▸ Workspace ▸ Rendering**: install, create pipeline assets, choose the default and per-quality-level assets. Without one the project uses the Built-in Render Pipeline. |
 | Steamworks API (`com.unity.steamworks-api`) | Enables the Unity backend of `sentinel.steam`. Import the SDK libraries through **Project Settings ▸ Steamworks**. |
-| Odin Inspector 3 | Optional. Threadlink's drawers work in inspectors Odin draws, and Vault definitions draw through Odin so its attributes work there. See [Odin Inspector](#odin-inspector). |
 | Steamworks.NET (`com.rlabrecque.steamworks.net`) 2024.8.0 or later | Enables the Steamworks.NET backend of `sentinel.steam`. Choose one Steam wrapper per project. |
+| Odin Inspector 3 | Threadlink's drawers work in inspectors Odin draws, and typed Vault definitions draw through Odin so its attributes work there. See [Odin Inspector](#odin-inspector). |
 
 Integrations compile only when the package they need is installed; no scripting define is needed.
 
@@ -95,8 +95,10 @@ openupm add com.threadforge.threadlink
 The command adds the OpenUPM registry with the `com.threadforge` and `com.cysharp` scopes and installs the core with its UniTask dependency. Add feature packages the same way, or install them all from the Hub (below). To install the whole framework in one command:
 
 ```bash
-openupm add com.threadforge.threadlink com.threadforge.threadlink.nexus com.threadforge.threadlink.aura com.threadforge.threadlink.dextra com.threadforge.threadlink.sentinel com.threadforge.threadlink.deterministic
+openupm add com.threadforge.threadlink com.threadforge.threadlink.nexus com.threadforge.threadlink.aura com.threadforge.threadlink.dextra com.threadforge.threadlink.sentinel com.threadforge.threadlink.sentinel.steam com.threadforge.threadlink.deterministic
 ```
+
+The Steam provider stays off until a project enables it, so installing it is safe without the Steamworks SDK. The optional [SOAP](#soap-scriptableobject-architecture) package (`com.threadforge.threadlink.soap`) is not part of the whole framework: add it on its own if the team wires game logic through assets.
 
 ### Install through the Package Manager
 
@@ -123,7 +125,7 @@ Unity 6 asks for confirmation the first time a project installs a package that a
 
 ### The Hub
 
-The core includes **Threadlink ▸ Workspace ▸ Hub**: every package with its description and documentation, one-click install, update and removal, **Install Complete Framework**, sample import, and the [Showcase](#showcase). If the OpenUPM registry is missing, the Hub offers to add it.
+The core includes **Threadlink ▸ Workspace ▸ Hub**: every package with its description and documentation, one-click install, update and removal, **Install Complete Framework** (every feature package; the opt-in SOAP package, the Starter and the Showcase install on their own), sample import, and the [Showcase](#showcase). If the OpenUPM registry is missing, the Hub offers to add it.
 
 ### What installing does
 
@@ -150,7 +152,7 @@ Every package is also available as a `.tgz` archive. In the Package Manager use 
 
 | Package | Assembly | Contents |
 | --- | --- | --- |
-| `com.threadforge.threadlink` | `Threadforge.Threadlink` | The core: subsystems and the session, Iris events, content loading by typed ID (Addressables 2.11.2), Vault definitions, engineering settings, diagnostics, memory toolkits, and the Editor workspace with the Hub and Runtime monitor |
+| `com.threadforge.threadlink` | `Threadforge.Threadlink` | The core: subsystems and the session, Iris events, content loading by typed ID (Addressables 2.11.2), Vault data and typed definitions, engineering settings, diagnostics, memory toolkits, and the Editor workspace with the Hub and Runtime monitor |
 | `com.threadforge.threadlink.nexus` | `.Nexus` | Scene transitions for Build Profile and Addressables scenes |
 | `com.threadforge.threadlink.aura` | `.Aura` | Audio cues, categories, music channel and scene music |
 | `com.threadforge.threadlink.dextra` | `.Dextra` | Players and input (Input System 1.20.1), screens, interaction |
@@ -161,6 +163,8 @@ Every package is also available as a `.tgz` archive. In the Package Manager use 
 | `com.threadforge.threadlink.starter` | `.Starter` | A small complete game ([Starter Project](#starter-project)) |
 | `com.threadforge.threadlink.showcase` | `.Showcase` | A runnable demo for every feature ([Showcase](#showcase)) |
 | `com.threadforge.dependencies.messagepack` | — | MessagePack 3.1.12 runtime, annotations and source generator, used by Sentinel saves |
+
+Integration assemblies compile beside these when the package they need is installed, such as `Threadforge.Threadlink.Timeline` (Vault markers) in the core when Timeline is installed.
 
 ## Starter Project
 
@@ -253,13 +257,13 @@ Every demo has a smoke check that exercises its features without input. The pack
 
 ## Purpose
 
-Threadlink packages the systems most Unity games rebuild for every project: event dispatch, session-wide systems and their startup, content loading with clear ownership, scene transitions, input contexts and screen navigation, audio cues, typed definitions, transactional saves with recovery, platform services, deterministic numbers and randomness, and operation diagnostics.
+Threadlink packages the systems most Unity games rebuild for every project: event dispatch, session-wide systems and their startup, content loading with clear ownership, scene transitions, input contexts and screen navigation, audio cues, designer-built data and typed definitions, transactional saves with recovery, platform services, deterministic numbers and randomness, and operation diagnostics.
 
 Three rules shape every package:
 
 - **The framework answers where things live.** Session-wide systems are subsystems owned by the Threadlink core: registered automatically, ready before the first Awake, shut down in reverse order, reached from anywhere. Game code never constructs a framework system or decides where to keep it.
 - **Engineers own code, designers own data.** Composition is code; engineering settings live in Project Settings; designers edit cues, definitions, scene music, screens and tuning, which never select code. SDKs such as Steam stay off until an engineer enables them.
-- **Unity stays authoritative.** Packages build on Unity's Input System, Addressables, AudioSource and AudioMixer, SceneManager, UI Toolkit and UGUI, and the profiler. Addressables keeps its own resource accounting; Threadlink adds request ownership and typed identities, not a second cache.
+- **Unity stays authoritative.** Packages build on Unity's Input System, Addressables, AudioSource and AudioMixer, SceneManager, UI Toolkit and uGUI, and the profiler. Addressables keeps its own resource accounting; Threadlink adds request ownership and typed identities, not a second cache.
 
 Operations that can fail report how they failed. Cancellation, partial failure, account changes and interrupted saves have defined outcomes, and [Diagnostics](#diagnostics-1) records them without changing behavior. Install only what you use: features are separate packages, and integrations between them compile only when both are installed.
 
@@ -297,7 +301,7 @@ All Threadlink packages share one version. MessagePack comes as `com.threadforge
 | `Threadlink User/Engineering/Codebase` | Project subsystems and code |
 | `Threadlink User/Engineering/Configs` | Engineering configuration: settings assets (edited in Project Settings ▸ Threadlink), Addressables, input, Localization settings and render pipelines |
 | `Threadlink User/Design/Configs` | Designer configuration: locales and string tables |
-| `Threadlink User/Design` | Designer data: cues, definitions (new ones from the Vault page go to `Design/Definitions`), documents, ID domains |
+| `Threadlink User/Design` | Designer data: cues, Vaults and definitions (new ones from the Vault page go to `Design/Definitions`), documents, ID domains |
 
 The configuration folders are defaults: choose others, per asset kind too, in **Threadlink ▸ Workspace ▸ Configuration** ([Configuration assets and folders](#configuration-assets-and-folders)).
 
@@ -349,6 +353,7 @@ When the game needs a fixed list of names, such as enemy kinds, spawn points or 
 - An entry's value is fixed when you add it; renaming it keeps the value, so anything that already uses it keeps working.
 - Removing an entry keeps it as an obsolete tombstone in the code until engineers update the code that uses it. Its value is never reused.
 - Set **Owner** to **Design** for lists designers maintain; the asset then lives in `Design/Identifiers`.
+- **Extends** adds the entries to a built-in list instead of generating a new type: choose **Vault fields** for the field IDs of [Vaults](#vaults), or **Random domains (StatelessRNG)** with the Deterministic package.
 
 ### Deterministic domains
 
@@ -384,11 +389,14 @@ A **Vault** holds the values of one entity, for data that does not need its own 
 
 A Runtime field's changing value lives in the running game, never in the asset: the asset keeps what you authored, and every Play session and every launch of the game starts from it. Leaving Play mode therefore never leaves a changed Vault behind. Vaults are read-only while the game plays: edit them in Edit mode.
 
-The field IDs come from an [ID domain](#your-own-id-domains) that extends **Vault fields**: add an entry there to make a new field available. The Vault stores each field's permanent value, so renaming the entry in its domain keeps every Vault that uses it. Each field appears once in a Vault. To make a family of similar Vaults, set a **Parent**: the Vault inherits every field of its parent, and fields you add replace the inherited ones of the same ID. **Create Typed Variant** in the Inspector makes such a child. A child that inherits a Runtime field keeps its own runtime value. The game can also give each entity made from one Vault, such as every goblin in a level, its own Runtime values, and it can save Runtime values with the player's game: a save keeps only the values that changed, so a loaded game picks up values you retuned since.
+- **Field IDs** come from an [ID domain](#your-own-id-domains) that extends **Vault fields**: add an entry there to make a new field available. The Vault stores each field's permanent value, so renaming the entry keeps every Vault that uses it. Each field appears once in a Vault.
+- **Families of Vaults:** set a **Parent**, and the Vault inherits every field of its parent; fields you add replace the inherited ones of the same ID. **Create Typed Variant** in the Inspector makes such a child. A child that inherits a Runtime field keeps its own runtime value.
+- **One copy per entity:** the game can give each entity made from one Vault, such as every goblin in a level, its own Runtime values.
+- **Saved games** keep only the Runtime values that changed, so a loaded game picks up values you retuned since it was saved.
 
 #### Watching Runtime values
 
-In Play mode, a Vault's Inspector, and the Vault page with it, shows **Runtime values (this session)**: each Runtime field's current value, inherited ones included. Fields the game changed are highlighted, with their authored value beside them, and the panel counts the entities with their own values. It refreshes while the game runs. The **Runtime** monitor (**Threadlink ▸ Workspace ▸ Runtime**) lists every changed Vault with its changed values.
+In Play mode, a Vault's Inspector, and the Vault page with it, shows **Runtime values (this session)**: each Runtime field's current value, inherited ones included. Fields the game changed are highlighted, with their authored value beside them, and the panel counts the entities with their own values. It refreshes while the game runs. The Runtime monitor (**Threadlink ▸ Runtime Monitor**) lists every changed Vault with its changed values.
 
 #### Setting Runtime fields from a cutscene
 
@@ -459,7 +467,7 @@ In Play mode the channel's Inspector shows its listeners and how often it was ra
 Add a binding beside what shows the value, from **Add Component ▸ Threadlink ▸ SOAP ▸ Bindings**, assign the Vault and field, and fill in **Changed**:
 
 - **Text Binding** writes any field as text through a **Format**, such as `HP {0}` or `{0:0.0} m/s`, for a label or text component.
-- **Int**, **Float**, **Bool**, **Vector3** and **Object Binding** pass the value itself, such as to a slider or an image.
+- **Int**, **Float**, **Bool**, **Vector3** and **Object Binding** pass the value itself, such as a **Float Binding** to a slider's value or a **Bool Binding** to a GameObject's active state. Choose the target's function under the dynamic entries of **Changed**, so it receives the value.
 
 **Pass On Enable** sets the target when it appears, so it starts up to date.
 
@@ -628,6 +636,24 @@ Removing or renaming content follows the rules in [Identifiers and Tombstones](#
 2. Create a Vault (**Create ▸ Threadlink ▸ Vault**), add the field, choose **Authored** for tuning data or **Runtime** for state the game changes, then choose its kind and enter the value.
 3. Tell engineering the Vault and the ID, such as `VaultFields.Damage`.
 
+### Showing a value in the interface
+
+With the SOAP package installed:
+
+1. Make the value a Runtime field of a Vault, such as the player's `Health`.
+2. On the label or text object, add **Add Component ▸ Threadlink ▸ SOAP ▸ Bindings ▸ Text Binding**, assign the Vault and the field, and set **Format**, such as `HP {0}`.
+3. Under **Changed**, add the text component and choose its `text` property from the dynamic entries.
+
+The label updates whenever the game changes the field. See [SOAP: Wiring Without Code](#soap-wiring-without-code).
+
+### Upgrading field sets from Threadlink 4.1
+
+1. Keep **Project Settings ▸ Editor ▸ Asset Serialization Mode** on **Force Text**, and commit or back up the project.
+2. Open **Threadlink ▸ Workspace ▸ Vault**. Field sets appear as Vaults marked ⚠.
+3. Select **Migrate All**. A field set that names an unknown field stays marked and the Console names the field: add it to an ID domain that extends **Vault fields**, then migrate again.
+
+See [Authoring migrations](#authoring-migrations).
+
 ### Tuning a definition
 
 1. Select the definition asset or the variant you want to change, in the Project window or on the Workspace's **Vault** page.
@@ -774,7 +800,7 @@ Framework subsystems follow the same pattern and expose their API as static meth
 | --- | --- | --- |
 | Composition and behavior | Code: subsystems, components, save types | Engineers |
 | Engineering settings | `ThreadlinkSettings<T>` assets in `Engineering/Configs` or the folder chosen on the Workspace's Configuration page, edited only in **Project Settings ▸ Threadlink**, read-only in the Inspector, preloaded in players | Engineers |
-| Designer data | Assets and scene components: `AudioCue`, `SceneMusic`, `VaultAsset`, screen documents, tuning values | Designers |
+| Designer data | Assets and scene components: `AudioCue`, `SceneMusic`, `Vault`, `VaultAsset` definitions, screen documents, SOAP channels and bindings, tuning values | Designers |
 
 Designer data holds values and data shapes only: it never selects services or wiring. Where engineers offer a choice of data types, through a `[SerializeReference]` field with `[SerializeReferenceButton]`, designers pick among those types.
 
@@ -815,8 +841,12 @@ public sealed class CoinLabel : MonoBehaviour
 | `Iris.OnUpdate(owner, …)`, `OnFixedUpdate`, `OnLateUpdate` | The frame callback. |
 | `Content.LoadAsync(id, owner)`, `LoadAllAsync(label, owner)` | The loaded content. |
 | `Content.InstantiateAsync(id, owner)` | The instance and the content it came from. |
+| `vault.Subscribe<T>(field, owner, callback)`, `instance.Subscribe<T>(…)` | The listener of a Runtime field ([Vault](#listening-to-changes)). |
+| `vault.CreateInstance(owner)` | The instance and its Runtime values ([Instances](#instances)). |
+| `VaultAnimationEvents.Subscribe(owner, callback)` | The animation-event listener. |
+| `channel.Subscribe(owner, callback)`, `reference.Subscribe(owner, callback)` | With SOAP: the listener of an event channel or a Vault reference ([SOAP](#soap-scriptableobject-architecture)). |
 
-Without an owner, the call returns what you release yourself: dispose the `SubscriptionToken`, the responder or the `ResourceRequest`, usually with `using` or in `OnDestroy`.
+Without an owner, the call returns what you release yourself: dispose the `SubscriptionToken`, the responder, the `ResourceRequest` or the `VaultInstance`, usually with `using` or in `OnDestroy`. Whatever is still held when the session ends is released with it.
 
 ## Iris: Event Dispatch
 
@@ -923,6 +953,7 @@ private void Start() => Iris.Subscribe<DeviceLost>(this, lost => pauseMenu.Open(
 | `SessionEnding` | The session starts to shut down, while every subsystem is still available: the last moment to save. |
 | `ContentLoadFailed` | A content load fails (cancelled loads are not announced), with the content's identity, request kind and error. |
 | `PauseChanged` | The game pauses (the first [Chronos](#chronos-time) pause claim) or resumes (the last claim released). |
+| `VaultChanged` | A Vault's or instance's Runtime field changes value, with the Vault, the instance and the field. Published only while something subscribes; to follow one field, use `Vault.Subscribe` ([Vault](#listening-to-changes)). |
 
 ### Nexus
 
@@ -963,6 +994,12 @@ private void Start() => Iris.Subscribe<DeviceLost>(this, lost => pauseMenu.Open(
 | `SaveWritten` | A save is written. |
 | `SaveFailed` | A save cannot be written, read, deleted or restored. An empty slot and a cancelled operation are not failures. |
 | `SaveRecovered` | A slot is restored to its previous version. |
+
+### SOAP
+
+| Event | Announced |
+| --- | --- |
+| `VaultEventRaised` | An event channel is raised, with the channel. Published only while something subscribes; for tools and logs ([SOAP](#event-channels)). |
 
 ### Announcing your own
 
@@ -1140,7 +1177,7 @@ Closing on Back is opt-in, so a main menu never closes by accident; HUD screens 
 
 `ScreenOpened` and `ScreenClosed` announce every screen on Iris, and `GameplayInputBlockChanged` announces when the first blocking screen opens and the last one closes: pause gameplay, show the cursor, hide the HUD.
 
-Components implementing `IScreenListener` on a screen hear when it shows, hides and regains focus. With Aura installed, **Threadlink ▸ Dextra ▸ Screen Sounds** plays open, close and focus cues; a rejected sound never affects the screen.
+Components implementing `IScreenListener` on a screen hear when it shows, hides and regains focus. With Aura installed, **Screen Sounds** (**Add Component ▸ Threadlink ▸ Dextra ▸ Screen Sounds**) plays open, close and focus cues; a rejected sound never affects the screen.
 
 ### Interaction
 
@@ -1163,7 +1200,7 @@ public sealed class Chest : Interactable
 promptLabel.text = sensor.Prompt?.GetLocalizedString() ?? string.Empty;
 ```
 
-Add **Threadlink ▸ Dextra ▸ Interaction Sensor** to the player. Every frame it finds interactables through 3D or 2D physics within its radius and selects the closest available one; `sensor.Prompt` is the selected target's prompt, a `LocalizedString` (null when nothing is selected), and `await sensor.InteractAsync()` runs one interaction at a time. Iris publishes `InteractionTargetChanged` when the selection changes. Objects that cannot derive from `Interactable` implement `IInteractable`.
+Add an **Interaction Sensor** (**Add Component ▸ Threadlink ▸ Dextra ▸ Interaction Sensor**) to the player. Every frame it finds interactables through 3D or 2D physics within its radius and selects the closest available one; `sensor.Prompt` is the selected target's prompt, a `LocalizedString` (null when nothing is selected), and `await sensor.InteractAsync()` runs one interaction at a time. Iris publishes `InteractionTargetChanged` when the selection changes. Objects that cannot derive from `Interactable` implement `IInteractable`.
 
 Prompts are Unity Localization string table entries, picked in the **Prompt** field. Read one with `GetLocalizedString()` when the selection or the language changes, or bind it to a UI Toolkit property so it follows the language by itself. Use `LocalizedString` for any other player-visible text an interactable owns; see [Localizing Text](#localizing-text).
 
@@ -1205,7 +1242,7 @@ An **Audio Zone** (**Add Component ▸ Threadlink ▸ Aura ▸ Audio Zone**) low
 
 ### Scene music
 
-Scene music is designer data: add **Threadlink ▸ Aura ▸ Scene Music** to a scene and assign a looping cue. When the scene starts, Aura crossfades to it. With Nexus installed, the cue's audio is also loaded while the scene is being prepared and the music starts as the scene is presented.
+Scene music is designer data: add **Scene Music** (**Add Component ▸ Threadlink ▸ Aura ▸ Scene Music**) to an object in the scene and assign a looping cue. When the scene starts, Aura crossfades to it. With Nexus installed, the cue's audio is also loaded while the scene is being prepared and the music starts as the scene is presented.
 
 ## Sentinel: Platform Services
 
@@ -1434,11 +1471,12 @@ goblin.Set(VaultFields.Health, goblin.Get<int>(VaultFields.Health) - damage);
 | `Set<T>(field, value)` | Sets a Runtime field for the rest of the session. Throws when no Vault has the field, it is Authored, it holds another type, or no Threadlink session is running. A reference field takes an asset of any type it holds, such as a sprite for an `ObjectReference`. |
 | `TrySet<T>(field, value)` | The same, returning false instead of throwing. |
 | `Reset(field)`, `ResetAll()` | Returns a Runtime field, or every Runtime field of this Vault, to its authored value. |
-| `Subscribe<T>(field, callback)` | Calls the callback whenever the Runtime field changes ([Listening to changes](#listening-to-changes)). |
-| `CreateInstance()` | An entity's own Runtime fields over this Vault's authored data ([Instances](#instances)). |
+| `Subscribe<T>(field, callback)`, `Subscribe<T>(field, owner, callback)` | Calls the callback whenever the Runtime field changes ([Listening to changes](#listening-to-changes)). |
+| `CreateInstance()`, `CreateInstance(owner)` | An entity's own Runtime fields over this Vault's authored data ([Instances](#instances)). |
 | `Capture()`, `Restore(snapshot)` | The changed Runtime fields, for a save, and putting them back ([Saving Runtime fields](#saving-runtime-fields)). |
 | `IsRuntime(field)` | Whether the field is a Runtime field. |
 | `Contains(field)`, `Find(field)` | Whether the Vault or a parent has the field, and its authored `VaultValue`. |
+| `Parent` | The Vault this one inherits from, or null. Set in the Inspector only. |
 | `Fields`, `Count` | The fields authored on this Vault, without inherited ones. |
 
 Reads and writes allocate nothing once a Runtime field has been set in the session; the first `Set` of a field creates its runtime value. A read with the wrong type only returns false, and reading a number or vector as `object` is the one read that boxes. Use Vaults from the main thread.
@@ -1459,6 +1497,31 @@ Runtime fields are game state. Their runtime values live in `VaultAPI`, the sess
 - Outside a session, such as in Edit mode tools, reads return authored values and `Set` throws.
 - The **Runtime** monitor's Vault entry counts the Vaults and fields changed this session, the instances and the field listeners, and lists each changed Vault with its changed values. In Play mode a Vault's Inspector shows its live Runtime values.
 - In the Editor, fields are named by their generated names in messages and tools (`VaultField.ToString()` returns `Health`); in players a field shows its value.
+
+#### Kinds and keys
+
+Every kind can be Authored or Runtime.
+
+| Kind (`VaultValue.…`) | Read as |
+| --- | --- |
+| `Integer`, `Long`, `Float`, `Double`, `Boolean`, `Text` | `int`, `long`, `float`, `double`, `bool`, `string` |
+| `Vector2`, `Vector3`, `Vector4`, `Vector2Int`, `Vector3Int`, `Color` | The Unity type of the same name |
+| `Rotation` | `Quaternion` (authored as Euler angles) |
+| `ObjectReference` | The referenced asset, such as a `Sprite`, `AudioCue` or prefab |
+
+A project adds a kind by deriving a `[Serializable]` class from `VaultValue<T>`, or from `VaultValue.Stored<T>` to keep the value as one serialized field. Expose the value only through `Value`, without setters. The kind then appears in the Vault's kind picker:
+
+```csharp
+[Serializable]
+public sealed class DamageRange : VaultValue.Stored<Vector2>
+{
+    public DamageRange() : base(new Vector2(5, 10)) { }
+}
+```
+
+The keys are generated: an [ID domain](#id-domains) that extends **Vault fields** generates `VaultFields.Name`, a `VaultField` holding the entry's stable integer value, so a misspelled field is a compile error. Assets and code store that value, never the name: renaming the entry renames the generated member and keeps every Vault that uses it. Zero is no field. Fields of type `VaultField` show a dropdown of the project's Vault fields.
+
+Being a dictionary, a Vault holds each field once. The **Vault** validator reports a field without an ID or a value, and warns about a field no ID domain defines.
 
 #### Listening to changes
 
@@ -1546,31 +1609,6 @@ private void OnAttack(VaultAnimationEvent attack)
 ```
 
 `VaultAnimationEvent` carries the `Animator`, the `Vault` and the Unity `AnimationEvent` with its other parameters. Subscriptions end with their token, their owner or the component. An event without a Vault is reported as a warning.
-
-#### Kinds and keys
-
-Every kind can be Authored or Runtime.
-
-| Kind (`VaultValue.…`) | Read as |
-| --- | --- |
-| `Integer`, `Long`, `Float`, `Double`, `Boolean`, `Text` | `int`, `long`, `float`, `double`, `bool`, `string` |
-| `Vector2`, `Vector3`, `Vector4`, `Vector2Int`, `Vector3Int`, `Color` | The Unity type of the same name |
-| `Rotation` | `Quaternion` (authored as Euler angles) |
-| `ObjectReference` | The referenced asset, such as a `Sprite`, `AudioCue` or prefab |
-
-A project adds a kind by deriving a `[Serializable]` class from `VaultValue<T>`, or from `VaultValue.Stored<T>` to keep the value as one serialized field. Expose the value only through `Value`, without setters. The kind then appears in the Vault's kind picker:
-
-```csharp
-[Serializable]
-public sealed class DamageRange : VaultValue.Stored<Vector2>
-{
-    public DamageRange() : base(new Vector2(5, 10)) { }
-}
-```
-
-The keys are generated: an [ID domain](#id-domains) that extends **Vault fields** generates `VaultFields.Name`, a `VaultField` holding the entry's stable integer value, so a misspelled field is a compile error. Assets and code store that value, never the name: renaming the entry renames the generated member and keeps every Vault that uses it. Zero is no field. Fields of type `VaultField` show a dropdown of the project's Vault fields.
-
-Being a dictionary, a Vault holds each field once. The **Vault** validator reports a field without an ID or a value, and warns about a field no ID domain defines.
 
 ### Typed definitions
 
@@ -1689,13 +1727,13 @@ A variant must have its parent's schema and version. `VaultOverride<T>.Resolve` 
 
 #### Authoring versions
 
-A new asset gets a permanent identity (a GUID) and its type's current `SchemaVersion`; moving or renaming it keeps both. When you change an authoring class's fields:
+A new asset gets a permanent identity (a GUID) and its type's current `SchemaVersion`, recorded when it is created; moving or renaming it keeps both. An authoring class that overrides `Awake` or `OnValidate` calls the base method. When you change an authoring class's fields:
 
 1. Raise `SchemaVersion`.
 2. Override `MigrateAuthoring(sourceVersion)` to convert fields from each older version.
 3. Have designers run **Apply Explicit Authoring Migration** on the listed assets in Edit mode, or **Migrate All** on the Workspace's Vault page, which lists them. Each migration records Undo and restores the asset if the conversion throws.
 
-`Vault` itself is at version 2. Version 1 is the Threadlink 4.1 field set (`VaultFieldSetAsset`), whose assets now load as Vaults that fail validation until migrated; the migration converts each field to an Authored field keyed by its stable value, resolved through the project's Vault field ID domains and their ledger ([Migrations](#authoring-migrations)).
+`Vault` itself is at version 2. Version 1 is the Threadlink 4.1 field set (`VaultFieldSetAsset`), whose assets load as Vaults that fail validation until migrated; the migration converts each field to an Authored field keyed by its stable value, resolved through the project's Vault field ID domains and their ledger ([Migrations](#authoring-migrations)).
 
 Players never upgrade definitions on their own, so migrate every asset before building. Authoring versions are unrelated to save-file versions ([Serialization](#versions-and-migrations)).
 
@@ -2186,7 +2224,7 @@ Open **Threadlink ▸ Workspace** for a UI Toolkit window, in the Threadlink the
 | Code Generation | Core | Every code generator: generated IDs and their sources, ID domains, the Content mapping and subsystem registration |
 | Rendering | Core | The render pipeline: packages, the default and per-quality-level pipeline assets, pipeline and renderer assets |
 | Content | Core | The Content mapping: every Addressables group with a toggle per entry, Apply, labels and problems |
-| Vault | Core | Every Vault definition, searchable and grouped by type, with the selected one's Inspector; New, Duplicate and Delete; pending migrations |
+| Vault | Core | Every Vault and typed definition, searchable and grouped by type, with the selected one's Inspector (and a Vault's live Runtime values in Play mode); New, Duplicate and Delete; pending migrations and **Migrate All** |
 | Input | Dextra | Input action assets and the Input System settings |
 | Localization | Dextra | Localization setup, locales, string tables and their folders |
 | Starter | Starter | Sample import, build-scene setup and starter content checks |
@@ -2316,7 +2354,7 @@ An **ID domain** is a project-defined list of IDs: create one on the Code Genera
 | --- | --- | --- |
 | Its own enumeration | `public enum <AssetName> : int` with `None = 0` and one member per entry | `EnemyKind.Goblin`; a serialized `EnemyKind` field is a dropdown in the Inspector |
 | Random domains (StatelessRNG) | Members of `RandomDomains`, each a `StatelessRNG.Domain` | `rng.CreateStream(RandomDomains.Loot, chestID)` |
-| Vault fields | Members of `VaultFields`, each a `VaultField` | `fields.Get<int>(VaultFields.Damage)` |
+| Vault fields | Members of `VaultFields`, each a `VaultField` | `goblin.Get<int>(VaultFields.Damage)` |
 
 - Each entry receives a value when it is added, starting from a hash of its name (for random domains, the value `StatelessRNG.Domain.Named` would give). Renaming an entry keeps its value, so serialized enum fields, saves and replays stay valid.
 - Removing an entry keeps it as an obsolete tombstone, and its value is never handed out again. Deleting a domain keeps its type with every member obsolete.
@@ -2350,6 +2388,7 @@ The Threadlink source repository contains Editor tools under `Threadforge/Develo
 - Warmed synchronous `Iris.Publish` and installed frame delivery allocate no managed memory, excluding consumer callbacks. The maintained runtime suites verify this with an allocation instrument that must first detect a known allocation.
 - Awaited publication adds no allocation of its own. Asynchronous APIs return UniTask, whose async machinery is pooled; an `async UniTask` call that completes synchronously allocates nothing in release builds. The Editor compiles in Debug mode, where each `async` method call allocates its state machine once, so the runtime suites compare awaited publication against a plain `async UniTask` call.
 - Disabled diagnostics capture allocates nothing per operation.
+- Vault reads, writes and field-listener notifications allocate nothing once a Runtime field has been set in the session, on a Vault or an instance, and so does raising a SOAP event channel. The maintained suites measure these too.
 
 Other operations allocate where their contract requires it: subscriptions and posts allocate records, suspended async work allocates state machines, content requests allocate request records, and serialization allocates its output. Keep those out of per-frame loops.
 
@@ -2378,6 +2417,7 @@ Diagnostics, Editor Mono, same machine, Unity 6000.6.9f1, 101 samples after warm
 | Practice | Rationale |
 |---|---|
 | Subscribe once and keep the token; dispose it with its owner. | Subscription churn allocates; publication does not. |
+| Subscribe with a method group or a cached delegate, not a new lambda per call. | The delegate is the subscription's one allocation. |
 | Post from workers with `Iris.TryPost`; posts arrive at the next Update. | Ingress is bounded and rejects instead of growing. |
 | Keep replay-sensitive logic in `FP` and `StatelessRNG`. | Hardware floating point and `UnityEngine.Random` are not reproducible across machines. |
 | Keep state that is copied, hashed or saved byte for byte in [Memory](#memory) blocks. | Raw-byte hashing is stable only when layout and padding are. |
@@ -2430,6 +2470,23 @@ Diagnostics, Editor Mono, same machine, Unity 6000.6.9f1, 101 samples after warm
 5. When the layout changes, raise `SchemaVersion` and implement `MigrateAuthoring`.
 
 Values that need no type of their own go in a Vault, which designers build without code ([Vaults](#vaults-1)); its Runtime fields hold state the game changes.
+
+### Keeping game state in a Vault
+
+1. Have designers mark the field **Runtime** in the Vault.
+2. Read it with `Get<T>`, change it with `Set<T>`, and follow it with `Subscribe<T>(field, owner, callback)`.
+3. For entities that each need their own state, create a `VaultInstance` per entity with `CreateInstance(owner)`.
+4. Save it as a `VaultSnapshot` member of a `[Save]` type: `Capture()` when saving, `Restore(snapshot)` when loading.
+
+See [Vault Runtime API](#vaults-1).
+
+### Adding a SOAP channel type
+
+1. Derive `public sealed class DamageEvent : VaultEvent<Damage> { }` with a `CreateAssetMenu`, in its own file.
+2. For designers, derive `public sealed class DamageListener : VaultEventListener<Damage, DamageEvent> { }`, in its own file.
+3. Raise it with `Raise(value)`; listen with `Subscribe(owner, callback)` or the listener component.
+
+See [SOAP](#event-channels).
 
 ### Adding a save type
 
@@ -2488,7 +2545,7 @@ Entries appear only when their package is installed.
 | **Threadlink ▸ Generate IDs** | core | Regenerates `GameScenes`, `GameInput`, `AudioCategories`, the platform IDs (`Achievements`, `Statistics`, `Leaderboards`, `Products`) and the ID domains. Sources also regenerate them once edits settle, or only through this command in Manual mode. See [Generated IDs](#generated-ids-1). |
 | **Threadlink ▸ Content Mapping** | core | Opens the Workspace's Content page: tick the Addressables entries to map, then Apply. |
 | **Assets ▸ Threadlink ▸ Map for Loading by ID** | core | Maps the selected addressable assets, as ticking them on the Content page does. |
-| **Assets ▸ Threadlink ▸ Open in Vault Page** | core | Opens the selected definition on the Workspace's Vault page; also in a definition's Inspector context menu. |
+| **Assets ▸ Threadlink ▸ Open in Vault Page** | core | Opens the selected Vault or definition on the Workspace's Vault page; also in their Inspector context menu. |
 | **Threadlink ▸ Starter ▸ Open Bootstrap Scene** | `starter` | Opens the imported starter's bootstrap scene. |
 | **Threadlink ▸ Starter ▸ Add Starter Scenes To Build Profile** | `starter` | Adds the starter scenes to the active build profile. |
 
@@ -2502,9 +2559,9 @@ Under **Assets ▸ Create ▸ Threadlink**:
 |---|---|---|
 | **Aura ▸ Audio Cue** | `aura` | An `AudioCue`. |
 | **ID Domain** | core | An `IdDomain`. |
-| **Vault** | core | A `Vault`: named Authored and Runtime values designers author without code, one per entity. |
-| **SOAP ▸ Event**, **Int Event**, **Float Event**, **Bool Event**, **String Event**, **Vector3 Event**, **Object Event** | soap | Event channels ([SOAP](#event-channels)). |
-| **SOAP ▸ GameObject Set** | soap | A runtime set of GameObjects. |
+| **Vault** | core | A `Vault`: named Authored and Runtime values designers author without code, one per entity ([Vaults](#vaults)). |
+| **SOAP ▸ Event**, **Int Event**, **Float Event**, **Bool Event**, **String Event**, **Vector3 Event**, **Object Event** | `soap` | Event channels ([SOAP](#event-channels)). |
+| **SOAP ▸ GameObject Set** | `soap` | A runtime set of GameObjects. |
 | **Dextra ▸ Input Glyphs** | `dextra` | An `InputGlyphs`: button images by device family and control. |
 | **Starter ▸ Starter Content** | `starter` | The starter's designer data. |
 | **Starter ▸ Level Definition** | `starter` | A starter level definition. |
@@ -2529,12 +2586,12 @@ The main toolbar's **Scenes** dropdown opens any Build Profile or Addressables s
 | **Initialization** | Startup phase two, after every subsystem has booted: subsystems connect to each other, in any order. |
 | **Session** | One deployment of the core, from before the first scene until Play mode ends, code reloads or the player quits. |
 | **Engineering settings** | A `ThreadlinkSettings<T>` asset edited only in Project Settings ▸ Threadlink. |
-| **Designer data** | Assets and scene components designers edit: cues, definitions, scene music, screen documents, tuning values. |
+| **Designer data** | Assets and scene components designers edit: cues, Vaults, definitions, scene music, screen documents, tuning values. |
 | **Event** | A typed payload delivered by Iris to its subscribers, synchronously or awaited (see [Iris](#iris-event-dispatch)). |
 | **Framework event** | An event the framework announces when its state changes, such as `PlatformReady` or `DeviceLost` (see [Framework Events](#framework-events)). |
 | **Request** | A `ResourceRequest<T>`: one acquisition of content, released by disposing it (see [Resource Loading](#resource-loading)). |
 | **Content mapping** | Which Addressables entries game code loads by ID, generated as three read-only dictionaries; Addressables owns everything else. |
-| **Identity** | A permanent GUID for content or a definition, independent of names and paths. |
+| **Identity** | A permanent GUID for content, a Vault or a definition, independent of names and paths. |
 | **ID domain** | A project-defined list of IDs that generates an enumeration or extends a native domain (see [ID domains](#id-domains)). |
 | **Generated ID** | A typed, stable reference generated from a project source, such as `GameScenes.Forest` or `GameInput.Gameplay.Jump` (see [Generated IDs](#generated-ids-1)). |
 | **Tombstone** | A removed identifier kept as an `[Obsolete]` member so existing data and code still resolve (see [Identifiers and Tombstones](#identifiers-and-tombstones)). |

@@ -22,8 +22,8 @@ Threadlink packages declare Unity **6000.6**; the reference project and the star
 |---|---|
 | Universal or High Definition Render Pipeline (`com.unity.render-pipelines.universal`, `com.unity.render-pipelines.high-definition`), shipped with the Editor | Managed on **Threadlink ▸ Workspace ▸ Rendering**: install, create pipeline assets, choose the default and per-quality-level assets. Without one the project uses the Built-in Render Pipeline. |
 | Steamworks API (`com.unity.steamworks-api`) | Enables the Unity backend of `sentinel.steam`. Import the SDK libraries through **Project Settings ▸ Steamworks**. |
-| Odin Inspector 3 | Optional. Threadlink's drawers work in inspectors Odin draws, and Vault definitions draw through Odin so its attributes work there. See [Odin Inspector](../engineer/editor-tooling.md#odin-inspector). |
 | Steamworks.NET (`com.rlabrecque.steamworks.net`) 2024.8.0 or later | Enables the Steamworks.NET backend of `sentinel.steam`. Choose one Steam wrapper per project. |
+| Odin Inspector 3 | Threadlink's drawers work in inspectors Odin draws, and typed Vault definitions draw through Odin so its attributes work there. See [Odin Inspector](../engineer/editor-tooling.md#odin-inspector). |
 
 Integrations compile only when the package they need is installed; no scripting define is needed.
 

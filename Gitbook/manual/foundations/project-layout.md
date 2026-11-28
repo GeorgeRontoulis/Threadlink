@@ -32,7 +32,7 @@ All Threadlink packages share one version. MessagePack comes as `com.threadforge
 | `Threadlink User/Engineering/Codebase` | Project subsystems and code |
 | `Threadlink User/Engineering/Configs` | Engineering configuration: settings assets (edited in Project Settings ▸ Threadlink), Addressables, input, Localization settings and render pipelines |
 | `Threadlink User/Design/Configs` | Designer configuration: locales and string tables |
-| `Threadlink User/Design` | Designer data: cues, definitions (new ones from the Vault page go to `Design/Definitions`), documents, ID domains |
+| `Threadlink User/Design` | Designer data: cues, Vaults and definitions (new ones from the Vault page go to `Design/Definitions`), documents, ID domains |
 
 The configuration folders are defaults: choose others, per asset kind too, in **Threadlink ▸ Workspace ▸ Configuration** ([Configuration assets and folders](../engineer/editor-tooling.md#configuration-assets-and-folders)).
 

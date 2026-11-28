@@ -17,6 +17,24 @@
 2. Create a Vault (**Create ▸ Threadlink ▸ Vault**), add the field, choose **Authored** for tuning data or **Runtime** for state the game changes, then choose its kind and enter the value.
 3. Tell engineering the Vault and the ID, such as `VaultFields.Damage`.
 
+## Showing a value in the interface
+
+With the SOAP package installed:
+
+1. Make the value a Runtime field of a Vault, such as the player's `Health`.
+2. On the label or text object, add **Add Component ▸ Threadlink ▸ SOAP ▸ Bindings ▸ Text Binding**, assign the Vault and the field, and set **Format**, such as `HP {0}`.
+3. Under **Changed**, add the text component and choose its `text` property from the dynamic entries.
+
+The label updates whenever the game changes the field. See [SOAP: Wiring Without Code](soap.md).
+
+## Upgrading field sets from Threadlink 4.1
+
+1. Keep **Project Settings ▸ Editor ▸ Asset Serialization Mode** on **Force Text**, and commit or back up the project.
+2. Open **Threadlink ▸ Workspace ▸ Vault**. Field sets appear as Vaults marked ⚠.
+3. Select **Migrate All**. A field set that names an unknown field stays marked and the Console names the field: add it to an ID domain that extends **Vault fields**, then migrate again.
+
+See [Authoring migrations](vault.md#authoring-migrations).
+
 ## Tuning a definition
 
 1. Select the definition asset or the variant you want to change, in the Project window or on the Workspace's **Vault** page.

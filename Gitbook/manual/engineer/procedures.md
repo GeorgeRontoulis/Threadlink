@@ -42,6 +42,23 @@
 
 Values that need no type of their own go in a Vault, which designers build without code ([Vaults](vault.md#vaults)); its Runtime fields hold state the game changes.
 
+## Keeping game state in a Vault
+
+1. Have designers mark the field **Runtime** in the Vault.
+2. Read it with `Get<T>`, change it with `Set<T>`, and follow it with `Subscribe<T>(field, owner, callback)`.
+3. For entities that each need their own state, create a `VaultInstance` per entity with `CreateInstance(owner)`.
+4. Save it as a `VaultSnapshot` member of a `[Save]` type: `Capture()` when saving, `Restore(snapshot)` when loading.
+
+See [Vault Runtime API](vault.md#vaults).
+
+## Adding a SOAP channel type
+
+1. Derive `public sealed class DamageEvent : VaultEvent<Damage> { }` with a `CreateAssetMenu`, in its own file.
+2. For designers, derive `public sealed class DamageListener : VaultEventListener<Damage, DamageEvent> { }`, in its own file.
+3. Raise it with `Raise(value)`; listen with `Subscribe(owner, callback)` or the listener component.
+
+See [SOAP](soap.md#event-channels).
+
 ## Adding a save type
 
 1. Declare a `[Save("name", 1)]`, `[MessagePackObject]` partial class with stable `[Key]` indices.

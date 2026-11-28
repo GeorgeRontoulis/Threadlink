@@ -33,6 +33,7 @@ private void Start() => Iris.Subscribe<DeviceLost>(this, lost => pauseMenu.Open(
 | `SessionEnding` | The session starts to shut down, while every subsystem is still available: the last moment to save. |
 | `ContentLoadFailed` | A content load fails (cancelled loads are not announced), with the content's identity, request kind and error. |
 | `PauseChanged` | The game pauses (the first [Chronos](chronos.md) pause claim) or resumes (the last claim released). |
+| `VaultChanged` | A Vault's or instance's Runtime field changes value, with the Vault, the instance and the field. Published only while something subscribes; to follow one field, use `Vault.Subscribe` ([Vault](vault.md#listening-to-changes)). |
 
 ## Nexus
 
@@ -73,6 +74,12 @@ private void Start() => Iris.Subscribe<DeviceLost>(this, lost => pauseMenu.Open(
 | `SaveWritten` | A save is written. |
 | `SaveFailed` | A save cannot be written, read, deleted or restored. An empty slot and a cancelled operation are not failures. |
 | `SaveRecovered` | A slot is restored to its previous version. |
+
+## SOAP
+
+| Event | Announced |
+| --- | --- |
+| `VaultEventRaised` | An event channel is raised, with the channel. Published only while something subscribes; for tools and logs ([SOAP](soap.md#event-channels)). |
 
 ## Announcing your own
 

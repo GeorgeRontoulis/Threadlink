@@ -10,12 +10,12 @@
 | **Initialization** | Startup phase two, after every subsystem has booted: subsystems connect to each other, in any order. |
 | **Session** | One deployment of the core, from before the first scene until Play mode ends, code reloads or the player quits. |
 | **Engineering settings** | A `ThreadlinkSettings<T>` asset edited only in Project Settings ▸ Threadlink. |
-| **Designer data** | Assets and scene components designers edit: cues, definitions, scene music, screen documents, tuning values. |
+| **Designer data** | Assets and scene components designers edit: cues, Vaults, definitions, scene music, screen documents, tuning values. |
 | **Event** | A typed payload delivered by Iris to its subscribers, synchronously or awaited (see [Iris](../engineer/iris.md)). |
 | **Framework event** | An event the framework announces when its state changes, such as `PlatformReady` or `DeviceLost` (see [Framework Events](../engineer/events.md)). |
 | **Request** | A `ResourceRequest<T>`: one acquisition of content, released by disposing it (see [Resource Loading](../engineer/resource-loading.md)). |
 | **Content mapping** | Which Addressables entries game code loads by ID, generated as three read-only dictionaries; Addressables owns everything else. |
-| **Identity** | A permanent GUID for content or a definition, independent of names and paths. |
+| **Identity** | A permanent GUID for content, a Vault or a definition, independent of names and paths. |
 | **ID domain** | A project-defined list of IDs that generates an enumeration or extends a native domain (see [ID domains](../engineer/editor-tooling.md#id-domains)). |
 | **Generated ID** | A typed, stable reference generated from a project source, such as `GameScenes.Forest` or `GameInput.Gameplay.Jump` (see [Generated IDs](../engineer/editor-tooling.md#generated-ids)). |
 | **Tombstone** | A removed identifier kept as an `[Obsolete]` member so existing data and code still resolve (see [Identifiers and Tombstones](../designer/identifiers.md)). |
