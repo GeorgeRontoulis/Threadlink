@@ -183,13 +183,20 @@ namespace Threadforge.Threadlink
                 return count;
             }
         }
+        /// <summary>The listener playback is for: Aura's own, or the one <see cref="SelectListener"/> chose.</summary>
+        internal AudioListener Listener { get; private set; }
+
+        /// <summary>Plays for <paramref name="listener"/> without touching other listeners. Aura's owned listener uses it.</summary>
+        internal void UseOwnedListener(AudioListener listener) => Listener = listener;
+
         public int ActiveListeners
         {
             get
             {
-                int count = 0;
+                // Aura's own listener is DontSave, which FindObjectsByType never returns.
+                int count = Listener != null && Listener.isActiveAndEnabled ? 1 : 0;
                 foreach (var listener in UnityEngine.Object.FindObjectsByType<AudioListener>())
-                    if (listener.enabled && listener.gameObject.activeInHierarchy)
+                    if (listener != Listener && listener.enabled && listener.gameObject.activeInHierarchy)
                         count++;
                 return count;
             }
@@ -280,7 +287,7 @@ namespace Threadforge.Threadlink
             snapshot.TransitionTo(seconds);
         }
 
-        /// <summary>Explicit advanced listener selection. The default engine never creates, replaces or disables scene listeners.</summary>
+        /// <summary>Makes <paramref name="selected"/> the only enabled listener and the one playback is for. For engines without Aura.</summary>
         public void SelectListener(AudioListener selected)
         {
             if (selected == null)
@@ -292,6 +299,7 @@ namespace Threadforge.Threadlink
             )
                 listener.enabled = listener == selected;
             selected.enabled = true;
+            Listener = selected;
         }
 
         /// <summary>Plays a cue, optionally following an emitter or starting on the DSP timeline. Retention transfers on admission.</summary>
@@ -321,9 +329,9 @@ namespace Threadforge.Threadlink
             )
                 throw new ArgumentException("Invalid scheduled start or emitter lifetime policy.");
             cue.Validate();
-            if (ActiveListeners != 1)
+            if (Listener == null || !Listener.isActiveAndEnabled)
                 throw new InvalidOperationException(
-                    "Select exactly one active AudioListener before playback."
+                    "Aura has no active AudioListener: its own was disabled or destroyed."
                 );
             if (cue.LoadingPolicy == CueLoadingPolicy.PreloadVariations)
                 cue.WarmAudioData();
@@ -538,8 +546,6 @@ namespace Threadforge.Threadlink
             }
         }
 
-        private AudioListener zoneListener;
-
         /// <summary>The audio zones in loaded scenes; they lower categories near the listener.</summary>
         internal static readonly List<AudioZone> Zones = new List<AudioZone>();
 
@@ -553,19 +559,9 @@ namespace Threadforge.Threadlink
                 category.Duck = 0;
             if (Zones.Count == 0)
                 return;
-            if (zoneListener == null || !zoneListener.isActiveAndEnabled)
-            {
-                zoneListener = null;
-                foreach (var listener in UnityEngine.Object.FindObjectsByType<AudioListener>())
-                    if (listener.isActiveAndEnabled)
-                    {
-                        zoneListener = listener;
-                        break;
-                    }
-            }
-            if (zoneListener == null)
+            if (Listener == null || !Listener.isActiveAndEnabled)
                 return;
-            var position = zoneListener.transform.position;
+            var position = Listener.transform.position;
             foreach (var zone in Zones)
             {
                 float strength = zone.Strength(position);

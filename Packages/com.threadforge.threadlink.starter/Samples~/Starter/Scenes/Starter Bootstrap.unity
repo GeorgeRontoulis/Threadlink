@@ -129,7 +129,6 @@ GameObject:
   m_Component:
   - component: {fileID: 754144886}
   - component: {fileID: 754144885}
-  - component: {fileID: 754144884}
   - component: {fileID: 754144883}
   m_Layer: 0
   m_Name: Starter Camera
@@ -150,14 +149,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 003d398cfb8c045459ae83b64aa96087, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Threadforge.Threadlink.Starter::Threadforge.Threadlink.Starter.StarterCameraRig
---- !u!81 &754144884
-AudioListener:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 754144882}
-  m_Enabled: 1
 --- !u!20 &754144885
 Camera:
   m_ObjectHideFlags: 0

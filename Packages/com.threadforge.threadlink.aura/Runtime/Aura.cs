@@ -1,14 +1,18 @@
 namespace Threadforge.Threadlink
 {
     using Cysharp.Threading.Tasks;
+    using System.Collections.Generic;
     using System.Threading;
     using UnityEngine;
+    using UnityEngine.Events;
+    using UnityEngine.SceneManagement;
 
     /// <summary>
     /// Aura: audio for the session. Plays <see cref="AudioCue"/> assets with variations, categories, voice limits and
-    /// fades on pooled Unity audio sources, plus one crossfading music channel. No audio component needs to be placed.
+    /// fades on pooled Unity audio sources, plus one crossfading music channel. No audio component needs to be placed:
+    /// Aura also owns the game's one AudioListener (see <see cref="FollowListener"/> and <see cref="DriveListener(Vector3, Quaternion)"/>).
     /// </summary>
-    /// <remarks>Playback needs exactly one active AudioListener. A rejected voice (category or cue limit) returns null.</remarks>
+    /// <remarks>A rejected voice (category or cue limit) returns null.</remarks>
     public sealed class Aura : ThreadlinkSubsystem<Aura>
     {
         private GameObject host;
@@ -16,6 +20,10 @@ namespace Threadforge.Threadlink
         private AudioCue musicCue;
 
         private ContentLibrary content;
+        private GameObject listenerHost;
+        private AuraListener listener;
+        private readonly List<AudioListener> disabledListeners = new List<AudioListener>();
+        private UnityAction<Scene, LoadSceneMode> sceneLoaded;
 
         internal AuraEngine Engine { get; private set; }
 
@@ -30,11 +38,43 @@ namespace Threadforge.Threadlink
                 Object.DontDestroyOnLoad(host);
             Engine = host.AddComponent<AuraEngine>();
             AuraSettings.Apply(Engine);
+            listenerHost = new GameObject("Threadlink Audio Listener", typeof(AudioListener)) { hideFlags = HideFlags.DontSave };
+            if (Application.isPlaying)
+                Object.DontDestroyOnLoad(listenerHost);
+            listener = listenerHost.AddComponent<AuraListener>();
+            Engine.UseOwnedListener(listener.Listener);
+            sceneLoaded = OnSceneLoaded;
+            SceneManager.sceneLoaded += sceneLoaded;
         }
 
-        // Mapped cues load through the content library.
+        // Mapped cues load through the content library. Scenes loaded before Aura booted get their listeners checked too.
         /// <inheritdoc />
-        protected override void OnSubsystemInit() => content = ContentLibrary.Instance;
+        protected override void OnSubsystemInit()
+        {
+            content = ContentLibrary.Instance;
+            DisableOtherListeners();
+        }
+
+        private void OnSceneLoaded(Scene scene, LoadSceneMode mode) => DisableOtherListeners();
+
+        // Unity hears through one listener. Others (a camera's default one, say) are disabled while Aura runs and enabled
+        // again when it shuts down. Edit Mode scenes are left alone.
+        private void DisableOtherListeners()
+        {
+            if (!Application.isPlaying || listener == null)
+                return;
+            foreach (var other in Object.FindObjectsByType<AudioListener>(FindObjectsInactive.Include))
+                if (other != listener.Listener && other.enabled)
+                {
+                    other.enabled = false;
+                    disabledListeners.Add(other);
+                    Debug.LogWarning(
+                        "Aura owns the game's AudioListener, so it disabled the one on '" + other.name
+                            + "'. Remove that component; to hear from that object, call Aura.FollowListener with its transform.",
+                        other
+                    );
+                }
+        }
 
         /// <inheritdoc />
         protected override void OnSubsystemDeinit() => content = null;
@@ -44,6 +84,20 @@ namespace Threadforge.Threadlink
         {
             music = null;
             musicCue = null;
+            SceneManager.sceneLoaded -= sceneLoaded;
+            foreach (var other in disabledListeners)
+                if (other != null)
+                    other.enabled = true;
+            disabledListeners.Clear();
+            listener = null;
+            if (listenerHost != null)
+            {
+                if (Application.isPlaying)
+                    Object.Destroy(listenerHost);
+                else
+                    Object.DestroyImmediate(listenerHost);
+                listenerHost = null;
+            }
             if (host == null)
                 return;
             if (Application.isPlaying)
@@ -66,7 +120,10 @@ namespace Threadforge.Threadlink
             report.Field("Stolen", Engine.StolenVoices, MonitorTone.Muted);
             report.Section("Music");
             report.Field("Playing", CurrentMusic != null ? CurrentMusic.name : "—");
-            report.Field("Listeners", Engine.ActiveListeners, Engine.ActiveListeners == 1 ? MonitorTone.Good : MonitorTone.Bad);
+            report.Section("Listener");
+            report.Field("Following", listener != null && listener.Target != null ? listener.Target.name : "—");
+            report.Field("Position", listener != null ? listener.Self.position.ToString("F1") : "—", MonitorTone.Muted);
+            report.Field("Active listeners", Engine.ActiveListeners, Engine.ActiveListeners == 1 ? MonitorTone.Good : MonitorTone.Bad);
         }
 
         /// <summary>Plays a cue without position (2D, or at the listener for 3D cues).</summary>
@@ -159,7 +216,61 @@ namespace Threadforge.Threadlink
         /// <summary>How much audio zones lower <paramref name="category"/> at the listener now, from 0 (not at all) to 1 (silent).</summary>
         public static float ZoneLowering(AudioCategory category) => Instance.Engine.DuckOf(category.Name);
 
-        /// <summary>Makes <paramref name="listener"/> the only enabled AudioListener.</summary>
-        public static void UseListener(AudioListener listener) => Instance.Engine.SelectListener(listener);
+        /// <summary>The game's one AudioListener, which Aura owns. It lives for the session.</summary>
+        public static AudioListener Listener => Instance.listener.Listener;
+
+        /// <summary>The transform the listener follows, or null when it is placed with <see cref="DriveListener(Vector3, Quaternion)"/>.</summary>
+        public static Transform ListenerTarget => Instance.listener.Target;
+
+        /// <summary>
+        /// Makes the listener take <paramref name="target"/>'s position and rotation every frame, after every other
+        /// LateUpdate (so after cameras move), until another target is set or the listener is driven. Pass the camera for
+        /// a camera's view, or the player for a third-person game. Null stops following and leaves it where it is.
+        /// </summary>
+        public static void FollowListener(Transform target)
+        {
+            var owned = Instance.listener;
+            owned.Target = target;
+            owned.Follow();
+        }
+
+        /// <summary>Places the listener and stops it following a target. Allocation-free, for calling every frame.</summary>
+        public static void DriveListener(Vector3 position, Quaternion rotation)
+        {
+            var owned = Instance.listener;
+            owned.Target = null;
+            owned.Self.SetPositionAndRotation(position, rotation);
+        }
+
+        /// <summary>Moves the listener, keeping its rotation, and stops it following a target.</summary>
+        public static void DriveListener(Vector3 position)
+        {
+            var owned = Instance.listener;
+            owned.Target = null;
+            owned.Self.position = position;
+        }
+
+        /// <summary>Turns the listener, keeping its position, and stops it following a target.</summary>
+        public static void DriveListener(Quaternion rotation)
+        {
+            var owned = Instance.listener;
+            owned.Target = null;
+            owned.Self.rotation = rotation;
+        }
+
+        /// <summary>Follows <paramref name="listener"/>'s transform with Aura's own listener and disables <paramref name="listener"/>.</summary>
+        [System.Obsolete("Aura owns the AudioListener. Call FollowListener with the object to hear from, and remove its AudioListener.")]
+        public static void UseListener(AudioListener listener)
+        {
+            if (listener == null)
+                throw new System.ArgumentNullException(nameof(listener));
+            var aura = Instance;
+            if (listener != aura.listener.Listener && listener.enabled)
+            {
+                listener.enabled = false;
+                aura.disabledListeners.Add(listener);
+            }
+            FollowListener(listener.transform);
+        }
     }
 }

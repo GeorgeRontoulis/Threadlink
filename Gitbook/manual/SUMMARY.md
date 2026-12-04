@@ -49,6 +49,7 @@
   * [Fixed Point](engineer/deterministic/fixed-point.md)
   * [StatelessRNG](engineer/deterministic/stateless-rng.md)
 * [Memory](engineer/memory.md)
+* [Toolkit: Helpers](engineer/toolkit.md)
 * [Diagnostics](engineer/diagnostics.md)
 * [Editor Tooling](engineer/editor-tooling.md)
 * [Performance](engineer/performance.md)

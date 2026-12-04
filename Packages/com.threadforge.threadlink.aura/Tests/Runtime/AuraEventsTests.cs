@@ -39,7 +39,6 @@ namespace Threadforge.Threadlink.Tests
             var runtime = Threadlink.DeployIsolated(typeof(Iris), typeof(Aura));
             try
             {
-                Aura.UseListener(root.AddComponent<AudioListener>());
                 var changes = new List<MusicChanged>();
                 Iris.Subscribe<MusicChanged>(changes.Add);
                 Aura.PlayMusic(cue, 0);

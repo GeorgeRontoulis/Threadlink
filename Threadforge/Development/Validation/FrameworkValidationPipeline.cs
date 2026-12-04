@@ -26,6 +26,7 @@ namespace Threadlink.Framework.Editor.Tests
                 "Threadforge.Threadlink.Nexus.Tests",
                 "Threadforge.Threadlink.Aura.Tests",
                 "Threadforge.Threadlink.Dextra.Tests",
+                "Threadforge.Threadlink.Dextra.UGui.Tests",
                 "Threadforge.Threadlink.Sentinel.Tests",
                 "Threadforge.Threadlink.Sentinel.Steam.Tests",
                 "Threadforge.Threadlink.Deterministic.Tests",

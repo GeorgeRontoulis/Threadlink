@@ -2,6 +2,13 @@
 
 All notable changes to this package are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.2.0]
+
+### Added
+
+- Dextra provides the game's uGUI `EventSystem` (`Threadforge.Threadlink.Dextra.UGui`, with `com.unity.ugui` installed). The `DextraEventSystem` subsystem creates one at startup on a hidden object that persists across scenes, with an `InputSystemUIInputModule` reading `DextraSettings.UIActions` (a copy of the asset) or the Input System's default UI actions, and disables every other `EventSystem` and input module it finds at startup and after each scene load (with a warning naming it), giving them back at shutdown. `DextraEventSystem.Current` and `Module` expose them. Turn it off with `DextraSettings.ProvideEventSystem`.
+- `LocalizedString.GetSafeLocalizedString(fallback)`: the localized text, or the fallback when the string is unset or not ready.
+
 ## [5.1.0]
 
 No changes; released with the framework's shared version.

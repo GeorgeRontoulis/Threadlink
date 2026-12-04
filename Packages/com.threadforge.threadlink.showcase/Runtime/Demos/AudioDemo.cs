@@ -19,14 +19,12 @@ namespace Threadforge.Threadlink.Showcase.Demos
         public override string Title => "Audio";
 
         public override string Summary =>
-            "Aura plays AudioCue assets: variations, categories with voice limits and volumes, per-voice fades, and one crossfading music channel. No audio component needs to be placed; scene music is a SceneMusic component designers add to a scene.";
+            "Aura plays AudioCue assets: variations, categories with voice limits and volumes, per-voice fades, and one crossfading music channel. No audio component needs to be placed, not even an AudioListener: Aura owns it. Scene music is a SceneMusic component designers add to a scene.";
 
         public override string[] Packages => new[] { "aura" };
 
         private void Prepare()
         {
-            if (Object.FindAnyObjectByType<AudioListener>() == null)
-                created.Add(new GameObject("Showcase Listener").AddComponent<AudioListener>().gameObject);
             tone = Cue("Tone", 660, false, "Effects");
             music = Cue("Drone", 220, true, "Music");
         }

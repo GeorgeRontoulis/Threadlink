@@ -2,6 +2,17 @@
 
 All notable changes to this package are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.2.0]
+
+### Added
+
+- Toolkit helpers (`Runtime/Toolkit`), for the boilerplate most games write themselves: `SceneBehaviour` (a `MonoBehaviour` that caches its `Transform` as `CachedTransform` and can `Discard` itself), `AnimationEventsReceiver` (forwards animation events to subscribers), `FieldHashMap<TKey, TValue>` (a dictionary serialized as a list, edited in the Editor and read at runtime), `RefArray<T>`, the `ushort2` vector, and extensions: `SetFlag`, `ClearFlag` and `HasFlagUnsafe` on enums without boxing, `IsSimilarTo` for floats and vectors, `DisposeSafely` for `UnsafeList<T>`, and `CacheSibling<T>` to fill a component field from the same GameObject once.
+- `AnimatorHashes`, a generated enum of every Animator parameter and state short name in the project's Animator Controllers, whose values are `Animator.StringToHash` of the name, so a hash is chosen from a list instead of typed. It is generated like the other ID domains: Animator Controllers under `Assets` are watched, regenerating follows the **Regenerate** setting, names that collide after sanitizing get the hash as a suffix, and removed names stay as `[Obsolete]` members in the ledger.
+
+### Changed
+
+- The core package depends on `com.unity.modules.animation` and the core assembly references `Unity.Mathematics`.
+
 ## [5.1.0]
 
 ### Added

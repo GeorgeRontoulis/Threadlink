@@ -1,46 +1,46 @@
 {
-  "set": "threadlink-5.1.0",
+  "set": "threadlink-5.2.0",
   "unity": "6000.6.9f1",
   "packages": [
     {
       "name": "com.threadforge.threadlink",
-      "version": "5.1.0"
+      "version": "5.2.0"
     },
     {
       "name": "com.threadforge.threadlink.aura",
-      "version": "5.1.0"
+      "version": "5.2.0"
     },
     {
       "name": "com.threadforge.threadlink.deterministic",
-      "version": "5.1.0"
+      "version": "5.2.0"
     },
     {
       "name": "com.threadforge.threadlink.dextra",
-      "version": "5.1.0"
+      "version": "5.2.0"
     },
     {
       "name": "com.threadforge.threadlink.nexus",
-      "version": "5.1.0"
+      "version": "5.2.0"
     },
     {
       "name": "com.threadforge.threadlink.sentinel",
-      "version": "5.1.0"
+      "version": "5.2.0"
     },
     {
       "name": "com.threadforge.threadlink.sentinel.steam",
-      "version": "5.1.0"
+      "version": "5.2.0"
     },
     {
       "name": "com.threadforge.threadlink.showcase",
-      "version": "5.1.0"
+      "version": "5.2.0"
     },
     {
       "name": "com.threadforge.threadlink.soap",
-      "version": "5.1.0"
+      "version": "5.2.0"
     },
     {
       "name": "com.threadforge.threadlink.starter",
-      "version": "5.1.0"
+      "version": "5.2.0"
     }
   ]
 }

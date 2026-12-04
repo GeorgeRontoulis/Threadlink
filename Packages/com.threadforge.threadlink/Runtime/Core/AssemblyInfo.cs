@@ -15,6 +15,7 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("Threadforge.Threadlink.Dextra.Aura")]
 [assembly: InternalsVisibleTo("Threadforge.Threadlink.Dextra.Aura.Tests")]
 [assembly: InternalsVisibleTo("Threadforge.Threadlink.Dextra.UGui")]
+[assembly: InternalsVisibleTo("Threadforge.Threadlink.Dextra.UGui.Tests")]
 [assembly: InternalsVisibleTo("Threadforge.Threadlink.Sentinel.Tests")]
 [assembly: InternalsVisibleTo("Threadforge.Threadlink.Sentinel.Steam")]
 [assembly: InternalsVisibleTo("Threadforge.Threadlink.Sentinel.Steam.Tests")]

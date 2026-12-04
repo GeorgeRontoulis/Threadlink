@@ -463,7 +463,7 @@ namespace Threadforge.Threadlink.Editor
         private static string Escape(string text) => (text ?? string.Empty).Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
     }
 
-    /// <summary>Regenerates IDs when their sources change: scenes, input actions, ID domains, engineering settings and the build scene list.</summary>
+    /// <summary>Regenerates IDs when their sources change: scenes, input actions, Animator Controllers, ID domains, engineering settings and the build scene list.</summary>
     internal sealed class GeneratedIdSources : AssetPostprocessor
     {
         [InitializeOnLoadMethod]
@@ -478,6 +478,7 @@ namespace Threadforge.Threadlink.Editor
             foreach (var path in imported.Concat(deleted).Concat(moved).Concat(movedFrom))
                 if (path.EndsWith(".unity", StringComparison.OrdinalIgnoreCase)
                     || path.EndsWith(".inputactions", StringComparison.OrdinalIgnoreCase)
+                    || path.EndsWith(".controller", StringComparison.OrdinalIgnoreCase)
                     || ThreadlinkSettingsAssets.IsSettingsPath(path)
                     || IdDomain.IsDomainPath(path) && path.EndsWith(".asset", StringComparison.OrdinalIgnoreCase))
                 {

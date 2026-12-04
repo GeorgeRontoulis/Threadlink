@@ -1,6 +1,6 @@
 # Aura: Audio
 
-Aura (`com.threadforge.threadlink.aura`) plays `AudioCue` assets on pooled Unity audio sources. No audio component needs to be placed; playback needs exactly one active `AudioListener` (`Aura.UseListener` selects one).
+Aura (`com.threadforge.threadlink.aura`) plays `AudioCue` assets on pooled Unity audio sources. No audio component needs to be placed, not even an `AudioListener`: Aura owns the game's one listener (see [Listener](#listener)).
 
 ```csharp
 Aura.Play(footstep, transform);          // follows the emitter, stops when it is destroyed
@@ -25,6 +25,23 @@ await Aura.FadeVolumeAsync(AudioCategories.Effects, 0, 0.5f);
 `AuraPlaylist` (a component) crossfades through a list of cues; `AmbienceLayers` keeps several looping layers.
 
 Aura announces on Iris when the music channel changes cue or stops (`MusicChanged`), when a category's volume is set or a volume fade completes (`VolumeChanged`), and when a category is muted or unmuted (`MuteChanged`). A settings menu that subscribes stays in step with volumes changed elsewhere, such as from a loaded save. See [Framework Events](events.md).
+
+## Listener
+
+Aura creates the game's one `AudioListener` when it starts and keeps it for the session. Tell it where to hear from:
+
+```csharp
+Aura.FollowListener(cameraTransform);               // every frame, after cameras move
+Aura.DriveListener(head.position, head.rotation);   // or place it yourself, every frame if needed
+```
+
+| API | Behavior |
+| --- | --- |
+| `Aura.FollowListener(transform)` | The listener takes the transform's position and rotation every frame, after every other `LateUpdate`, so it hears from where a camera ended up. It snaps at once. Null, or a destroyed target, stops following and leaves it in place. |
+| `Aura.DriveListener(position, rotation)`, `DriveListener(position)`, `DriveListener(rotation)` | Places the listener and stops following. Allocation-free. |
+| `Aura.Listener`, `Aura.ListenerTarget` | The listener, and the transform it follows (null when driven). |
+
+Unity hears through one listener, so in Play Mode Aura disables every other enabled `AudioListener` in scenes as they load (a camera's default one, say) and logs a warning naming it; it enables them again when it shuts down. Remove those components and follow the object instead. The Runtime Monitor's Aura section shows what the listener follows and how many listeners are active. `Aura.UseListener(listener)` is obsolete: it follows that listener's transform and disables it.
 
 ## Categories
 

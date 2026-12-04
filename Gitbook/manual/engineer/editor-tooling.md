@@ -81,7 +81,7 @@ The **Scenes** dropdown in the main toolbar lists every scene the game can load:
 | Type | Inspector |
 | --- | --- |
 | `[MinMaxRange(min, max)]` on a `Vector2` or `Vector2Int` | A range slider with editable ends; x is the low end, y the high end. |
-| `AnimatorHash` | A name field. Code passes the hash to Animator methods: `animator.SetFloat(speed, value)`. |
+| `AnimatorHash` | A name field. Code passes the hash to Animator methods: `animator.SetFloat(speed, value)`. In a project, prefer the generated `AnimatorHashes` enumeration (see [Generated IDs](#generated-ids)): a field of it is a dropdown of the names the project's controllers actually have. |
 | `[SerializeReferenceButton]` on a `[SerializeReference]` field or list | A type picker: a searchable button that shows the current type and offers None and every concrete `[Serializable]` class that fits the field and is compiled into players. The chosen type's fields show beneath it. Changing the type keeps the values of fields both types have. `ManagedReferenceTypes` gives tools the same list and assignment. |
 
 ```csharp
@@ -120,11 +120,12 @@ Threadlink generates typed ID classes into `Assets/Threadforge/Threadlink User/E
 | `AudioCategories` | Categories in **Project Settings ▸ Threadlink ▸ Aura** | `AudioCategory` per category |
 | `ContentAssets`, `ContentPrefabs`, `ContentScenes` | Addressables entries ticked in the [Content mapping](resource-loading.md#content-mapping), nested by group | `ContentAssetId`, `ContentPrefabId`, `ContentSceneId` per entry |
 | `ContentLabels` | Labels in the Addressables settings | `ContentLabel` per label |
+| `AnimatorHashes` | Every Animator Controller under `Assets` | One enumeration member per parameter and state short name, valued by `Animator.StringToHash`: `animator.SetFloat((int)AnimatorHashes.Speed, speed)`. A field of the enumeration is a dropdown of the names. |
 | `Achievements`, `Statistics`, `Leaderboards`, `Products` | What each installed platform authors, such as **Project Settings ▸ Threadlink ▸ Steam** | `AchievementId`, `StatisticId`, `LeaderboardId`, `ProductId` per entry |
 
 Generated classes compile into the assembly definition that owns the folder, `Threadlink.User.Generated` after **Set Up Project** ([Set up the project](../getting-started/installation.md#set-up-the-project)). Before writing, generation gives the folder that assembly when no assembly definition compiles it, and adds the installed Threadlink runtime assemblies the owning definition lacks. `ProjectSetup.SetUp()` and `ProjectSetup.Problems()` do the same from scripts.
 
-Generation follows changes to scenes, input actions assets, ID domains, engineering settings, Addressables and the Build Profile scene list. **Regenerate** on the Code Generation page decides when it runs:
+Generation follows changes to scenes, input actions assets, Animator Controllers, ID domains, engineering settings, Addressables and the Build Profile scene list. **Regenerate** on the Code Generation page decides when it runs:
 
 | Mode | Behavior |
 | --- | --- |

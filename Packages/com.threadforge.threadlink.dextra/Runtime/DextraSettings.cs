@@ -61,6 +61,17 @@ namespace Threadforge.Threadlink
         [Tooltip("React to the Back action. Screens close on it only when set to (Closes On Back, or ScreenHandle.ClosesOnBack).")]
         public bool BackClosesScreens = true;
 
+        /// <summary>
+        /// Whether Dextra provides the session's one EventSystem, with an Input System UI module, for uGUI (needs
+        /// com.unity.ugui). Other EventSystems in loaded scenes are disabled while it runs. Off: scenes bring their own.
+        /// </summary>
+        [Tooltip("Provide the game's one EventSystem for uGUI, reading UI input through the Input System. EventSystems placed in scenes are disabled while it runs. Needs the uGUI package.")]
+        public bool ProvideEventSystem = true;
+
+        /// <summary>The actions the EventSystem's UI module reads (Point, Click, Navigate, Submit, Cancel...). Empty: the Input System's default UI actions.</summary>
+        [Tooltip("Actions the EventSystem reads for UI: a map with Point, Click, Navigate, Submit, Cancel and the other UI actions, matched by name. Empty uses the Input System's default UI actions.")]
+        public InputActionAsset UIActions;
+
         /// <summary>Whether the game pauses (Chronos) while a screen blocks gameplay input.</summary>
         [Tooltip("Pause the game with Chronos while a screen blocks gameplay input, such as a pause menu.")]
         public bool PauseWhileBlocked;

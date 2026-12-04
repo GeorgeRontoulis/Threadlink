@@ -343,7 +343,7 @@ Every entry ticked in the [Content mapping](#registering-content) receives a val
 
 ### Generated IDs
 
-Scenes, input actions, audio categories and platform data (achievements, statistics, leaderboards, products) also have generated IDs. Scenes and input actions keep the identity Unity gives them (the scene asset's GUID, the action's ID), so renaming them keeps every reference working. Audio categories and platform data are identified by their names in Project Settings (platform data on each platform's page): renaming one removes the old ID. A removed ID stays in the generated code as an obsolete tombstone, recorded in the `.ids.json` ledger beside the class, until the code that uses it is updated. Fields that pick one of these, such as a level's scene or a cue's category, show a dropdown of what exists.
+Scenes, input actions, audio categories, Animator parameter and state names, and platform data (achievements, statistics, leaderboards, products) also have generated IDs. Scenes and input actions keep the identity Unity gives them (the scene asset's GUID, the action's ID), so renaming them keeps every reference working. Audio categories and platform data are identified by their names in Project Settings (platform data on each platform's page): renaming one removes the old ID. A removed ID stays in the generated code as an obsolete tombstone, recorded in the `.ids.json` ledger beside the class, until the code that uses it is updated. Fields that pick one of these, such as a level's scene or a cue's category, show a dropdown of what exists.
 
 ### Your own ID domains
 
@@ -1209,6 +1209,17 @@ Closing on Back is opt-in, so a main menu never closes by accident; HUD screens 
 
 Components implementing `IScreenListener` on a screen hear when it shows, hides and regains focus. With Aura installed, **Screen Sounds** (**Add Component ▸ Threadlink ▸ Dextra ▸ Screen Sounds**) plays open, close and focus cues; a rejected sound never affects the screen.
 
+### Event system
+
+With uGUI installed (`com.unity.ugui`), Dextra provides the session's one `EventSystem`, with an Input System UI module, so no scene places one. EventSystems placed in scenes are disabled as they load, with a warning naming them, and enabled again when Dextra shuts down. In **Project Settings ▸ Threadlink ▸ Dextra**:
+
+| Setting | Effect |
+| --- | --- |
+| **Provide Event System** | On by default. Off: scenes bring their own EventSystem, as without Dextra. |
+| **UI Actions** | The actions the UI module reads: a map with `Point`, `Click`, `Navigate`, `Submit`, `Cancel` and the other UI actions, matched by name. The module reads a copy, so enabling them never touches the asset or a player's actions. Empty: the Input System's default UI actions. |
+
+`DextraEventSystem.Current` is the EventSystem (also `EventSystem.current`) and `DextraEventSystem.Module` its `InputSystemUIInputModule`. UI Toolkit screens work with or without it.
+
 ### Interaction
 
 ```csharp
@@ -1236,7 +1247,7 @@ Prompts are Unity Localization string table entries, picked in the **Prompt** fi
 
 ## Aura: Audio
 
-Aura (`com.threadforge.threadlink.aura`) plays `AudioCue` assets on pooled Unity audio sources. No audio component needs to be placed; playback needs exactly one active `AudioListener` (`Aura.UseListener` selects one).
+Aura (`com.threadforge.threadlink.aura`) plays `AudioCue` assets on pooled Unity audio sources. No audio component needs to be placed, not even an `AudioListener`: Aura owns the game's one listener (see [Listener](#listener)).
 
 ```csharp
 Aura.Play(footstep, transform);          // follows the emitter, stops when it is destroyed
@@ -1261,6 +1272,23 @@ await Aura.FadeVolumeAsync(AudioCategories.Effects, 0, 0.5f);
 `AuraPlaylist` (a component) crossfades through a list of cues; `AmbienceLayers` keeps several looping layers.
 
 Aura announces on Iris when the music channel changes cue or stops (`MusicChanged`), when a category's volume is set or a volume fade completes (`VolumeChanged`), and when a category is muted or unmuted (`MuteChanged`). A settings menu that subscribes stays in step with volumes changed elsewhere, such as from a loaded save. See [Framework Events](#framework-events).
+
+### Listener
+
+Aura creates the game's one `AudioListener` when it starts and keeps it for the session. Tell it where to hear from:
+
+```csharp
+Aura.FollowListener(cameraTransform);               // every frame, after cameras move
+Aura.DriveListener(head.position, head.rotation);   // or place it yourself, every frame if needed
+```
+
+| API | Behavior |
+| --- | --- |
+| `Aura.FollowListener(transform)` | The listener takes the transform's position and rotation every frame, after every other `LateUpdate`, so it hears from where a camera ended up. It snaps at once. Null, or a destroyed target, stops following and leaves it in place. |
+| `Aura.DriveListener(position, rotation)`, `DriveListener(position)`, `DriveListener(rotation)` | Places the listener and stops following. Allocation-free. |
+| `Aura.Listener`, `Aura.ListenerTarget` | The listener, and the transform it follows (null when driven). |
+
+Unity hears through one listener, so in Play Mode Aura disables every other enabled `AudioListener` in scenes as they load (a camera's default one, say) and logs a warning naming it; it enables them again when it shuts down. Remove those components and follow the object instead. The Runtime Monitor's Aura section shows what the listener follows and how many listeners are active. `Aura.UseListener(listener)` is obsolete: it follows that listener's transform and disables it.
 
 ### Categories
 
@@ -2196,6 +2224,52 @@ ulong fingerprint = MemoryHash.XxHash64(block, bytes);
 NativeAllocator.Free(block);
 ```
 
+## Toolkit: Helpers
+
+Small building blocks most games write for themselves. They are part of the core (`Threadforge.Threadlink`), except where noted.
+
+### Components
+
+| Type | Use |
+| --- | --- |
+| `SceneBehaviour` | A `MonoBehaviour` base with `CachedTransform`, cached when the component is validated, and `Discard()`, which its owner calls to destroy the object. Scene objects use Unity's own messages (`Awake`, `Start`, `OnDestroy`) for their lifecycle. Override `OnValidate` and call the base. |
+| `AnimationEventsReceiver` | Turns Animation Events into C# events, so code subscribes instead of naming its own methods in clips. Add it beside the `Animator`, point each Animation Event at `ReceiveVoid`, `ReceiveFloat`, `ReceiveInteger`, `ReceiveString`, `ReceiveUnityObject` or `ReceiveEvent`, and subscribe to `OnVoidReceived`, `OnFloatReceived` and the others. |
+
+```csharp
+receiver.OnStringReceived += (animator, name) => { if (name == "Footstep") Aura.Play(step, transform); };
+```
+
+### Serialized collections
+
+| Type | Use |
+| --- | --- |
+| `FieldHashMap<TKey, TValue>` | A serialized dictionary of plain keys and values, such as enum to prefab ID. Lookups (`TryGetValue`, `ContainsKey`, the indexer) use buckets built after loading and allocate nothing. Entries are added and removed in the Editor (`EditorOnly_Add`, `EditorOnly_Remove`); at runtime the map is read-only. |
+| `RefArray<T>` | A `[SerializeReference]` array wrapped as a plain serializable value, so a list of polymorphic values can be a `FieldHashMap` value. |
+| `ushort2` | Two 16-bit unsigned integers, such as a grid cell, converting to and from `int2` and `uint2`. |
+
+### Extensions
+
+| Member | Use |
+| --- | --- |
+| `value.SetFlag(flag)`, `ClearFlag(flag)`, `HasFlagUnsafe(flag)` | Enum flags without boxing, for any enum size. `HasFlagUnsafe` is true when any bit is shared. |
+| `a.IsSimilarTo(b)` | Floats (and `Vector2`, `Vector3`) equal within a relative tolerance of 1e-6. NaN equals nothing. |
+| `list.DisposeSafely()` | Disposes an `UnsafeList<T>` only if it was created. |
+| `this.CacheSibling(ref field)` | Assigns the sibling component of the field's type when the object has one, typically from `OnValidate`, so the reference is serialized instead of looked up at runtime. |
+| `reference.GetSafeLocalizedString(fallback)` | Dextra: the string of a `LocalizedString` in the current locale, or the fallback when it names no table entry. |
+
+### Animator names
+
+`AnimatorHashes` is generated from the project's Animator Controllers: see [Generated IDs](#generated-ids-1).
+
+```csharp
+[SerializeField] private AnimatorHashes speed = AnimatorHashes.Speed;   // a dropdown in the Inspector
+
+animator.SetFloat((int)speed, velocity.magnitude);
+animator.Play((int)AnimatorHashes.Idle);
+```
+
+A parameter or state that is renamed or removed stays in the enumeration as an obsolete member, so code that uses it warns instead of breaking. Names that collide once made into identifiers (`Speed` and `speed`) keep the first one plain and append the hash to the others.
+
 ## Diagnostics
 
 Threadlink observes itself without changing behavior: every subsystem reports its state, and the session keeps an operation log. Both appear live in the [Runtime monitor](#runtime-monitor).
@@ -2323,7 +2397,7 @@ The **Scenes** dropdown in the main toolbar lists every scene the game can load:
 | Type | Inspector |
 | --- | --- |
 | `[MinMaxRange(min, max)]` on a `Vector2` or `Vector2Int` | A range slider with editable ends; x is the low end, y the high end. |
-| `AnimatorHash` | A name field. Code passes the hash to Animator methods: `animator.SetFloat(speed, value)`. |
+| `AnimatorHash` | A name field. Code passes the hash to Animator methods: `animator.SetFloat(speed, value)`. In a project, prefer the generated `AnimatorHashes` enumeration (see [Generated IDs](#generated-ids-1)): a field of it is a dropdown of the names the project's controllers actually have. |
 | `[SerializeReferenceButton]` on a `[SerializeReference]` field or list | A type picker: a searchable button that shows the current type and offers None and every concrete `[Serializable]` class that fits the field and is compiled into players. The chosen type's fields show beneath it. Changing the type keeps the values of fields both types have. `ManagedReferenceTypes` gives tools the same list and assignment. |
 
 ```csharp
@@ -2362,11 +2436,12 @@ Threadlink generates typed ID classes into `Assets/Threadforge/Threadlink User/E
 | `AudioCategories` | Categories in **Project Settings ▸ Threadlink ▸ Aura** | `AudioCategory` per category |
 | `ContentAssets`, `ContentPrefabs`, `ContentScenes` | Addressables entries ticked in the [Content mapping](#content-mapping), nested by group | `ContentAssetId`, `ContentPrefabId`, `ContentSceneId` per entry |
 | `ContentLabels` | Labels in the Addressables settings | `ContentLabel` per label |
+| `AnimatorHashes` | Every Animator Controller under `Assets` | One enumeration member per parameter and state short name, valued by `Animator.StringToHash`: `animator.SetFloat((int)AnimatorHashes.Speed, speed)`. A field of the enumeration is a dropdown of the names. |
 | `Achievements`, `Statistics`, `Leaderboards`, `Products` | What each installed platform authors, such as **Project Settings ▸ Threadlink ▸ Steam** | `AchievementId`, `StatisticId`, `LeaderboardId`, `ProductId` per entry |
 
 Generated classes compile into the assembly definition that owns the folder, `Threadlink.User.Generated` after **Set Up Project** ([Set up the project](#set-up-the-project)). Before writing, generation gives the folder that assembly when no assembly definition compiles it, and adds the installed Threadlink runtime assemblies the owning definition lacks. `ProjectSetup.SetUp()` and `ProjectSetup.Problems()` do the same from scripts.
 
-Generation follows changes to scenes, input actions assets, ID domains, engineering settings, Addressables and the Build Profile scene list. **Regenerate** on the Code Generation page decides when it runs:
+Generation follows changes to scenes, input actions assets, Animator Controllers, ID domains, engineering settings, Addressables and the Build Profile scene list. **Regenerate** on the Code Generation page decides when it runs:
 
 | Mode | Behavior |
 | --- | --- |

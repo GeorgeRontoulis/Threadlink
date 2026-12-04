@@ -75,6 +75,17 @@ Closing on Back is opt-in, so a main menu never closes by accident; HUD screens 
 
 Components implementing `IScreenListener` on a screen hear when it shows, hides and regains focus. With Aura installed, **Screen Sounds** (**Add Component ▸ Threadlink ▸ Dextra ▸ Screen Sounds**) plays open, close and focus cues; a rejected sound never affects the screen.
 
+## Event system
+
+With uGUI installed (`com.unity.ugui`), Dextra provides the session's one `EventSystem`, with an Input System UI module, so no scene places one. EventSystems placed in scenes are disabled as they load, with a warning naming them, and enabled again when Dextra shuts down. In **Project Settings ▸ Threadlink ▸ Dextra**:
+
+| Setting | Effect |
+| --- | --- |
+| **Provide Event System** | On by default. Off: scenes bring their own EventSystem, as without Dextra. |
+| **UI Actions** | The actions the UI module reads: a map with `Point`, `Click`, `Navigate`, `Submit`, `Cancel` and the other UI actions, matched by name. The module reads a copy, so enabling them never touches the asset or a player's actions. Empty: the Input System's default UI actions. |
+
+`DextraEventSystem.Current` is the EventSystem (also `EventSystem.current`) and `DextraEventSystem.Module` its `InputSystemUIInputModule`. UI Toolkit screens work with or without it.
+
 ## Interaction
 
 ```csharp

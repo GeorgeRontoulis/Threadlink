@@ -40,7 +40,7 @@ namespace Threadforge.Threadlink.Development
 
             // Additive, so the scene open in the Editor stays loaded and unchanged.
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-            var camera = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener));
+            var camera = new GameObject("Main Camera", typeof(Camera));
             camera.tag = "MainCamera";
             camera.transform.position = new Vector3(0, 1, -6);
             var light = new GameObject("Light", typeof(Light));

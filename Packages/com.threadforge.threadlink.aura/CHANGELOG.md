@@ -2,6 +2,17 @@
 
 All notable changes to this package are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.2.0]
+
+### Added
+
+- Aura owns the game's `AudioListener`. It creates one at startup on a hidden object that persists across scenes, so a project needs no listener of its own, and disables every other enabled listener it finds at startup and after each scene load (with a warning naming it), giving them back at shutdown. Place it with `Aura.FollowListener(transform)`, which keeps it on a transform until the transform is destroyed, or `Aura.DriveListener(position, rotation)` (or position or rotation alone) for a pose set each frame. `Aura.Listener` and `Aura.ListenerTarget` report it, and the Runtime monitor shows its pose and target.
+
+### Changed
+
+- `Aura.UseListener(listener)` is obsolete: it now makes Aura's listener follow that listener's transform and disables the listener passed in.
+- Playing a sound with Aura's listener disabled or destroyed throws, naming the cause.
+
 ## [5.1.0]
 
 No changes; released with the framework's shared version.

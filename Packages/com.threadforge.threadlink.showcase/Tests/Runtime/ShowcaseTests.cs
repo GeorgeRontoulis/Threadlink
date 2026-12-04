@@ -16,7 +16,6 @@ namespace Threadforge.Threadlink.Showcase.Tests
         public void CreateHost()
         {
             host = new GameObject("Showcase test host");
-            host.AddComponent<AudioListener>();
             // Screens open UI Toolkit documents on the panel of a document already on screen.
             var document = host.AddComponent<UnityEngine.UIElements.UIDocument>();
             document.panelSettings = ScriptableObject.CreateInstance<UnityEngine.UIElements.PanelSettings>();
