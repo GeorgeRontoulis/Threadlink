@@ -99,33 +99,6 @@ namespace Threadforge.Threadlink.Tests
             Assert.That(cell == new ushort2(3, 65535) && cell != ushort2.zero, Is.True);
         }
 
-#if UNITY_EDITOR
-        [Serializable]
-        private sealed class Holder
-        {
-            public FieldHashMap<int, string> Map = new FieldHashMap<int, string>();
-        }
-
-        [Test]
-        public void FieldHashMapSurvivesSerializationAndLooksUpWithoutAllocating()
-        {
-            var holder = new Holder();
-            holder.Map.EditorOnly_Add(1, "one");
-            holder.Map.EditorOnly_Add(42, "answer");
-            var copy = JsonUtility.FromJson<Holder>(JsonUtility.ToJson(holder));
-            Assert.That(copy.Map.Count, Is.EqualTo(2));
-            Assert.That(copy.Map.TryGetValue(42, out var value) && value == "answer", Is.True);
-            Assert.That(copy.Map.TryGetValue(7, out _), Is.False);
-            copy.Map.TryGetValue(42, out _);
-            using (var measurement = AllocationMeasurement.Start())
-            {
-                for (int i = 0; i < 100; i++)
-                    copy.Map.TryGetValue(42, out _);
-                measurement.AssertNoAllocations();
-            }
-        }
-#endif
-
         private sealed class Behaviour : SceneBehaviour
         {
             public void Validate() => OnValidate();

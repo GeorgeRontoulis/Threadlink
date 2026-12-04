@@ -2239,13 +2239,27 @@ Small building blocks most games write for themselves. They are part of the core
 receiver.OnStringReceived += (animator, name) => { if (name == "Footstep") Aura.Play(step, transform); };
 ```
 
-### Serialized collections
+### Types
 
 | Type | Use |
 | --- | --- |
-| `FieldHashMap<TKey, TValue>` | A serialized dictionary of plain keys and values, such as enum to prefab ID. Lookups (`TryGetValue`, `ContainsKey`, the indexer) use buckets built after loading and allocate nothing. Entries are added and removed in the Editor (`EditorOnly_Add`, `EditorOnly_Remove`); at runtime the map is read-only. |
-| `RefArray<T>` | A `[SerializeReference]` array wrapped as a plain serializable value, so a list of polymorphic values can be a `FieldHashMap` value. |
 | `ushort2` | Two 16-bit unsigned integers, such as a grid cell, converting to and from `int2` and `uint2`. |
+
+### Serialized dictionaries
+
+Unity serializes `Dictionary<TKey, TValue>` fields itself, so Threadlink has no dictionary type of its own. Mark the field `[SerializeField]`, even when it is public; `[DictionaryDisplay]` sets how the Inspector lays it out. Keys can be enums, numbers, strings, structs or asset references; values can also be arrays and lists.
+
+`[SerializeReference]` is not allowed on a dictionary. For polymorphic values, make the value a small `[Serializable]` class with a `[SerializeReference]` field or array, named for what it holds:
+
+```csharp
+[Serializable]
+public sealed class Rewards
+{
+    [SerializeReference, SerializeReferenceButton] public IReward[] Items = new IReward[0];
+}
+
+[SerializeField] private Dictionary<Difficulty, Rewards> rewards = new();
+```
 
 ### Extensions
 

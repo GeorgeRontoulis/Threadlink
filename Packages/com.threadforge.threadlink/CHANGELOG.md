@@ -2,6 +2,12 @@
 
 All notable changes to this package are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.3.0]
+
+### Removed
+
+- `FieldHashMap<TKey, TValue>`, `ThreadlinkHashMap<TKey, TValue>` and `RefArray<T>`, added in 5.2.0. Unity serializes `Dictionary<TKey, TValue>` fields marked `[SerializeField]`; polymorphic values go in a `[Serializable]` class with a `[SerializeReference]` field, since `[SerializeReference]` cannot mark a dictionary. The Toolkit page shows both. Assets that stored a `FieldHashMap` keep its data under the old layout (`keys`, `count`, `values`), which a dictionary field reads as three entries with default keys, even when the map was empty: before changing the field's type, read each map's entries, then afterwards set the field's `key`/`value` entries through a `SerializedObject` (or clear it) and save the asset.
+
 ## [5.2.0]
 
 ### Added
