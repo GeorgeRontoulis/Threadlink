@@ -1,6 +1,8 @@
 namespace Threadforge.Threadlink
 {
     using System;
+    using System.Collections.Generic;
+    using System.ComponentModel;
     using UnityEngine;
 
     // Content IDs, one per load strategy. Each is a mapped Addressables entry, generated as ContentAssets.Group.Name,
@@ -35,8 +37,11 @@ namespace Threadforge.Threadlink
         /// <inheritdoc />
         public override int GetHashCode() => value;
 
-        /// <inheritdoc />
-        public override string ToString() => "Asset " + value;
+        /// <summary>The mapped entry's name, in the Editor and development builds. See <see cref="ContentNames"/>.</summary>
+        public bool TryGetName(out string name) => ContentNames.TryGetName(ContentKind.Asset, value, out name);
+
+        /// <summary>The mapped entry's name where one is registered (see <see cref="ContentNames"/>), else "Asset" and the value.</summary>
+        public override string ToString() => ContentNames.TryGetName(ContentKind.Asset, value, out var name) ? name : "Asset " + value;
     }
 
     /// <summary>A mapped prefab. It loads or instantiates as a GameObject, or as one of its root components.</summary>
@@ -66,8 +71,11 @@ namespace Threadforge.Threadlink
         /// <inheritdoc />
         public override int GetHashCode() => value;
 
-        /// <inheritdoc />
-        public override string ToString() => "Prefab " + value;
+        /// <summary>The mapped entry's name, in the Editor and development builds. See <see cref="ContentNames"/>.</summary>
+        public bool TryGetName(out string name) => ContentNames.TryGetName(ContentKind.Prefab, value, out name);
+
+        /// <summary>The mapped entry's name where one is registered (see <see cref="ContentNames"/>), else "Prefab" and the value.</summary>
+        public override string ToString() => ContentNames.TryGetName(ContentKind.Prefab, value, out var name) ? name : "Prefab " + value;
     }
 
     /// <summary>A mapped Addressables scene. It loads additively as a SceneInstance; Nexus transitions to it.</summary>
@@ -97,8 +105,11 @@ namespace Threadforge.Threadlink
         /// <inheritdoc />
         public override int GetHashCode() => value;
 
-        /// <inheritdoc />
-        public override string ToString() => "Scene " + value;
+        /// <summary>The mapped entry's name, in the Editor and development builds. See <see cref="ContentNames"/>.</summary>
+        public bool TryGetName(out string name) => ContentNames.TryGetName(ContentKind.Scene, value, out name);
+
+        /// <summary>The mapped entry's name where one is registered (see <see cref="ContentNames"/>), else "Scene" and the value.</summary>
+        public override string ToString() => ContentNames.TryGetName(ContentKind.Scene, value, out var name) ? name : "Scene " + value;
     }
 
     /// <summary>The load strategy of a mapped Addressables entry.</summary>
@@ -112,6 +123,42 @@ namespace Threadforge.Threadlink
 
         /// <summary>A scene, loaded additively as a SceneInstance.</summary>
         Scene = 3,
+    }
+
+    /// <summary>
+    /// Names of mapped content IDs, for <c>ToString</c>, logs and test messages. The generated <c>ContentAssets</c>,
+    /// <c>ContentPrefabs</c> and <c>ContentScenes</c> register their entries' asset names in the Editor and in development
+    /// builds. Release builds carry no names: an ID then prints its kind and value.
+    /// </summary>
+    public static class ContentNames
+    {
+        private static readonly Dictionary<long, string> names = new Dictionary<long, string>();
+
+        /// <summary>Registers names for <paramref name="values"/>, replacing earlier ones. Generated code calls this.</summary>
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public static void Register(ContentKind kind, int[] values, string[] entryNames)
+        {
+            if (values == null)
+                throw new ArgumentNullException(nameof(values));
+            if (entryNames == null)
+                throw new ArgumentNullException(nameof(entryNames));
+            if (values.Length != entryNames.Length)
+                throw new ArgumentException("Every value needs one name.", nameof(entryNames));
+            for (int i = 0; i < values.Length; i++)
+                if (values[i] != 0 && !string.IsNullOrEmpty(entryNames[i]))
+                    names[Key(kind, values[i])] = entryNames[i];
+        }
+
+        /// <summary>The registered name of an ID, if any.</summary>
+        public static bool TryGetName(ContentKind kind, int value, out string name)
+        {
+            if (value != 0 && names.TryGetValue(Key(kind, value), out name))
+                return true;
+            name = null;
+            return false;
+        }
+
+        private static long Key(ContentKind kind, int value) => ((long)kind << 32) | (uint)value;
     }
 
     internal static class ContentIdentity

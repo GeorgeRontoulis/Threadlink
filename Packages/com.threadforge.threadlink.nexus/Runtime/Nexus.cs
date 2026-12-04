@@ -104,6 +104,7 @@ namespace Threadforge.Threadlink
             new List<(Func<SceneTransition, CancellationToken, UniTask>, Action<SceneTransition>)>();
         private readonly NexusBackend backend = new NexusBackend();
         private SceneNavigator navigator;
+        private ISceneCurtain curtain;
         private int transitions;
         private int failures;
 
@@ -143,6 +144,7 @@ namespace Threadforge.Threadlink
             report.Field("Completed", transitions);
             report.Field("Failed", failures, failures > 0 ? MonitorTone.Bad : MonitorTone.Muted);
             report.Field("Transition steps", steps.Count);
+            report.Field("Curtain", curtain != null ? curtain.GetType().Name : "None", MonitorTone.Muted);
         }
 
         /// <summary>Records Build Profile scenes and their current paths. Generated <c>GameScenes</c> calls this at registration.</summary>
@@ -179,19 +181,40 @@ namespace Threadforge.Threadlink
             return new Step(() => nexus.steps.Remove(step));
         }
 
+        /// <summary>
+        /// Covers every transition with <paramref name="sceneCurtain"/>: it closes before the next scene loads and opens
+        /// after presentation or failure. One curtain at a time; dispose the result to remove it.
+        /// </summary>
+        public static IDisposable UseCurtain(ISceneCurtain sceneCurtain)
+        {
+            if (sceneCurtain == null)
+                throw new ArgumentNullException(nameof(sceneCurtain));
+            var nexus = Instance;
+            if (nexus.curtain != null)
+                throw new InvalidOperationException("Nexus already has a curtain. Dispose it before using another.");
+            nexus.curtain = sceneCurtain;
+            return new Step(() =>
+            {
+                if (nexus.curtain == sceneCurtain)
+                    nexus.curtain = null;
+            });
+        }
+
         private async UniTask<SceneTransition> TransitionAsync(Guid id, CancellationToken token)
         {
             var from = navigator.PresentedResidency?.Scene ?? SceneManager.GetActiveScene();
             SceneTransition prepared = default;
+            var started = new SceneTransitionStarted(from, id);
+            var cover = curtain;
             transitionDepth++;
-            Iris.TryPublish(new SceneTransitionStarted(from, id));
+            Iris.TryPublish(started);
             try
             {
                 using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, Lifetime);
                 var snapshot = steps.ToArray();
                 await navigator.TransitionAsync(
                     id,
-                    null,
+                    cover != null ? readinessToken => cover.CloseAsync(started, readinessToken) : null,
                     async (residency, stepToken) =>
                     {
                         prepared = new SceneTransition(from, residency.Scene, id);
@@ -214,11 +237,13 @@ namespace Threadforge.Threadlink
                     }
                 }
                 Iris.TryPublish(new SceneChanged(prepared));
+                Open(cover);
                 return prepared;
             }
             catch (Exception error)
             {
                 failures++;
+                Open(cover);
                 Iris.TryPublish(new SceneTransitionFailed(from, id, error));
                 throw;
             }
@@ -226,6 +251,30 @@ namespace Threadforge.Threadlink
             {
                 transitionDepth--;
             }
+        }
+
+        // The curtain opens in the background: the transition is complete, and its caller is not held up by the fade.
+        private void Open(ISceneCurtain cover)
+        {
+            if (cover == null)
+                return;
+            UniTask opening;
+            try
+            {
+                opening = cover.OpenAsync(Lifetime);
+            }
+            catch (Exception error)
+            {
+                Debug.LogException(error);
+                return;
+            }
+            opening.Forget(ReportCurtainError);
+        }
+
+        private static void ReportCurtainError(Exception error)
+        {
+            if (!(error is OperationCanceledException))
+                Debug.LogException(error);
         }
 
         private sealed class Step : IDisposable

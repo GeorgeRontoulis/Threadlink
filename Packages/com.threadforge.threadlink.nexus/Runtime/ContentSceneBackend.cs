@@ -13,16 +13,12 @@ namespace Threadforge.Threadlink
         private sealed class Residency : ISceneResidency
         {
             private readonly ResourceRequest<SceneInstance> request;
-            private readonly GameObject[] roots;
-            private readonly bool[] activeOnPresentation;
+            private readonly SceneRoots roots;
 
             internal Residency(ResourceRequest<SceneInstance> request, bool activateInactiveRoots)
             {
                 this.request = request;
-                roots = request.Asset.Scene.GetRootGameObjects();
-                activeOnPresentation = new bool[roots.Length];
-                for (int i = 0; i < roots.Length; i++)
-                    activeOnPresentation[i] = activateInactiveRoots || roots[i].activeSelf;
+                roots = new SceneRoots(request.Asset.Scene, activateInactiveRoots);
             }
 
             public Scene Scene => request.Asset.Scene;
@@ -32,9 +28,7 @@ namespace Threadforge.Threadlink
             {
                 if (!IsLoaded)
                     throw new InvalidOperationException("Scene was externally unloaded.");
-                for (int i = 0; i < roots.Length; i++)
-                    if (roots[i] != null)
-                        roots[i].SetActive(presented && activeOnPresentation[i]);
+                roots.SetPresented(presented);
             }
 
             public UniTask ReleaseAsync() => request.ReleaseAsync();

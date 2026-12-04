@@ -22,6 +22,7 @@ public sealed class Portal : MonoBehaviour
 | `Nexus.CurrentScene` | The presented scene (or the active scene before the first transition). |
 | `Nexus.IsTransitioning` | Whether a transition is running. |
 | `Nexus.AddTransitionStep(prepare, committed)` | Joins every transition: `prepare` runs after the next scene loads and before it is shown (failing it keeps the current scene); `committed` runs after presentation. Dispose to leave. |
+| `Nexus.UseCurtain(ISceneCurtain)` | Covers every transition: the curtain closes before the next scene loads and opens after presentation or failure. One at a time; dispose to remove it. `FadeCurtain` is a ready-made colour fade. |
 
 ## Scene IDs
 
@@ -31,7 +32,35 @@ Nexus announces each transition on Iris: `SceneTransitionStarted` before the nex
 
 ## Presentation
 
-A loaded scene's roots are deactivated until presentation and reactivated with their authored active state; the presented scene becomes the active scene. Author scene roots inactive if nothing may run before presentation. Transitions are serialized: one runs at a time.
+A loaded scene's roots are deactivated until presentation and reactivated with their authored active state; the presented scene becomes the active scene, for Build Profile and Addressables scenes alike. Author scene roots inactive if nothing may run before presentation. Transitions are serialized: one runs at a time.
+
+Hiding and showing a scene change only the roots that are still in it. An object moved into another scene with `SceneManager.MoveGameObjectToScene`, such as a player carried from a held scene into the next level, belongs to that scene: hiding the scene it came from leaves it as it is.
+
+## Curtains
+
+A curtain covers the screen while the scene changes: a fade, or a loading screen. Nexus closes it after `SceneTransitionStarted` and before the next scene loads, waiting for it to finish; it opens it after presentation, or after a failure has left the current scene on screen, without waiting.
+
+```csharp
+public sealed class SceneFades : ThreadlinkSubsystem<SceneFades>
+{
+    private FadeCurtain fade;
+    private IDisposable curtain;
+
+    protected override void OnSubsystemInit()
+    {
+        fade = new FadeCurtain(0.35f);           // black, 0.35 s each way, in unscaled time
+        curtain = Nexus.UseCurtain(fade);
+    }
+
+    protected override void OnSubsystemDeinit()
+    {
+        curtain.Dispose();
+        fade.Dispose();
+    }
+}
+```
+
+`FadeCurtain(closeSeconds, openSeconds, color)` draws above everything with no Canvas, camera or render pipeline dependency, and reports its `Coverage` from 0 to 1. For a loading screen, implement `ISceneCurtain`: `CloseAsync(SceneTransitionStarted, token)` shows it, `OpenAsync(token)` hides it.
 
 ## Joining transitions
 

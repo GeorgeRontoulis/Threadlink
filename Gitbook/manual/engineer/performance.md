@@ -34,7 +34,7 @@ Diagnostics, Editor Mono, same machine, Unity 6000.6.9f1, 101 samples after warm
 | Practice | Rationale |
 |---|---|
 | Subscribe once and keep the token; dispose it with its owner. | Subscription churn allocates; publication does not. |
-| Subscribe with a method group or a cached delegate, not a new lambda per call. | The delegate is the subscription's one allocation. |
+| Subscribe with a `static` lambda that receives its owner (`Iris.OnUpdate(this, static (self, dt) => self.Tick(dt))`, `Iris.Subscribe(this, static (Owner self, T e) => …)`), or a cached delegate. | A method group or a capturing lambda creates a delegate on every subscription; a `static` lambda is created once. |
 | Post from workers with `Iris.TryPost`; posts arrive at the next Update. | Ingress is bounded and rejects instead of growing. |
 | Keep replay-sensitive logic in `FP` and `StatelessRNG`. | Hardware floating point and `UnityEngine.Random` are not reproducible across machines. |
 | Keep state that is copied, hashed or saved byte for byte in [Memory](memory.md) blocks. | Raw-byte hashing is stable only when layout and padding are. |

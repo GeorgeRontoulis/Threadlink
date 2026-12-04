@@ -2,6 +2,13 @@
 
 All notable changes to this package are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.1.0]
+
+### Added
+
+- Content ID names: in the Editor and development builds, `ContentAssetId`, `ContentPrefabId` and `ContentSceneId` print their asset's name from `ToString()` and give it through `TryGetName(out name)`. The generated `ContentAssets`, `ContentPrefabs` and `ContentScenes` register the names with `ContentNames`; release builds carry none, and an ID then prints its kind and value as before. Regenerate IDs (**Threadlink ▸ Generate IDs**) to add the registration to existing projects.
+- Owner-passing Iris overloads: `Iris.Subscribe<TOwner, T>(owner, (owner, value) => …)` and `Iris.OnUpdate`, `OnFixedUpdate` and `OnLateUpdate` with `(owner, deltaTime) => …`. A `static` lambda reaches its owner without capturing, so subscribing allocates nothing on the caller's side.
+
 ## [5.0.0]
 
 ### Added

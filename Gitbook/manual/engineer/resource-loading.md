@@ -14,6 +14,7 @@ Addressables is the source of truth for content: groups, addresses, labels, deli
 
 - An ID's value derives from the entry's asset GUID when it is first mapped and never changes, so renaming, moving or regrouping the asset keeps serialized fields and saves valid. The generated member follows the asset's current group and name; an unmapped entry stays as an obsolete tombstone.
 - Fields of type `ContentAssetId`, `ContentPrefabId` or `ContentSceneId` show a dropdown of the mapped entries, so designer data refers to content without strings.
+- In the Editor and in development builds, an ID's `ToString()` and `TryGetName(out name)` give its asset's name, which the generated classes register with `ContentNames`. Release builds carry no names: an ID prints its kind and value, such as `Prefab 1842973211`.
 - Tools map entries through `ContentMapping.Map(paths)`, `Unmap`, `IsMapped` and `Apply`, exactly as ticking them on the page does.
 - Assets load through their Addressables reference. The **Content** validator reports mapped entries that are no longer addressable, whose kind changed, or whose group excludes GUIDs from the catalog (**Include GUIDs in Catalog**).
 

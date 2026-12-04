@@ -65,6 +65,20 @@ namespace Threadforge.Threadlink
         /// <summary>Calls <paramref name="callback"/> for every <typeparamref name="T"/> published, until <paramref name="owner"/> is destroyed or the token is disposed.</summary>
         public static SubscriptionToken Subscribe<T>(MonoBehaviour owner, Action<T> callback) => Own(owner, Instance.bus.Subscribe(callback));
 
+        /// <summary>
+        /// Calls <paramref name="callback"/> with <paramref name="owner"/> for every <typeparamref name="T"/> published, until
+        /// <paramref name="owner"/> is destroyed or the token is disposed. Pass a static lambda, such as
+        /// <c>static (self, e) => self.Handle(e)</c>: the compiler caches it, so subscribing allocates nothing on the
+        /// caller's side, where a method group would allocate a delegate every time.
+        /// </summary>
+        public static SubscriptionToken Subscribe<TOwner, T>(TOwner owner, Action<TOwner, T> callback)
+            where TOwner : MonoBehaviour
+        {
+            if (callback == null)
+                throw new ArgumentNullException(nameof(callback));
+            return Own(owner, Instance.bus.Subscribe<T>(value => callback(owner, value)));
+        }
+
         /// <summary>Delivers <paramref name="value"/> to every listener now, in subscription order. A listener that throws is
         /// logged and the others still run.</summary>
         public static void Publish<T>(T value) => Instance.bus.PublishIsolated(value);
@@ -193,6 +207,37 @@ namespace Threadforge.Threadlink
             if (callback == null)
                 throw new ArgumentNullException(nameof(callback));
             return Own(owner, Instance.bus.Subscribe<LateFrame>(frame => callback(frame.DeltaTime)));
+        }
+
+        /// <summary>
+        /// Calls <paramref name="callback"/> with <paramref name="owner"/> and the frame's delta time after every MonoBehaviour
+        /// Update. Pass a static lambda, such as <c>static (self, dt) => self.Tick(dt)</c>, so subscribing allocates nothing
+        /// on the caller's side. Frames never allocate.
+        /// </summary>
+        public static SubscriptionToken OnUpdate<TOwner>(TOwner owner, Action<TOwner, float> callback)
+            where TOwner : MonoBehaviour
+        {
+            if (callback == null)
+                throw new ArgumentNullException(nameof(callback));
+            return Own(owner, Instance.bus.Subscribe<UpdateFrame>(frame => callback(owner, frame.DeltaTime)));
+        }
+
+        /// <summary>As <see cref="OnUpdate{TOwner}"/>, after every MonoBehaviour FixedUpdate with the fixed step.</summary>
+        public static SubscriptionToken OnFixedUpdate<TOwner>(TOwner owner, Action<TOwner, float> callback)
+            where TOwner : MonoBehaviour
+        {
+            if (callback == null)
+                throw new ArgumentNullException(nameof(callback));
+            return Own(owner, Instance.bus.Subscribe<FixedFrame>(frame => callback(owner, frame.DeltaTime)));
+        }
+
+        /// <summary>As <see cref="OnUpdate{TOwner}"/>, after every MonoBehaviour LateUpdate.</summary>
+        public static SubscriptionToken OnLateUpdate<TOwner>(TOwner owner, Action<TOwner, float> callback)
+            where TOwner : MonoBehaviour
+        {
+            if (callback == null)
+                throw new ArgumentNullException(nameof(callback));
+            return Own(owner, Instance.bus.Subscribe<LateFrame>(frame => callback(owner, frame.DeltaTime)));
         }
 
         // Ends the subscription when the owner is destroyed. Vault subscriptions use it too.

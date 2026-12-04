@@ -254,8 +254,8 @@ namespace Threadforge.Threadlink.Editor
             })
             {
                 string className = ContentMapping.ClassOf(kind);
-                var members = ContentMapping
-                    .Names(kind)
+                var names = ContentMapping.Names(kind);
+                var members = names
                     .Select(pair => new GeneratedIds.Member
                     {
                         Group = pair.Value.group,
@@ -268,9 +268,48 @@ namespace Threadforge.Threadlink.Editor
                     .ToList();
                 // An ID whose entry is no longer addressable stays, obsolete, through the ledger.
                 if (members.Count > 0 || File.Exists(GeneratedIds.PathOf(className)))
-                    changed |= GeneratedIds.Write(className, summary, members);
+                    changed |= GeneratedIds.Write(
+                        className,
+                        summary,
+                        members,
+                        NameRegistration(kind, names.Select(pair => (pair.Key, EntryName(pair.Value.guid, pair.Value.name))))
+                    );
             }
             return changed;
+        }
+
+        // The asset's file name, as the Content page shows it; the generated member name is a sanitized identifier.
+        private static string EntryName(string guid, string fallback)
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            return string.IsNullOrEmpty(path) ? fallback : Path.GetFileNameWithoutExtension(path);
+        }
+
+        /// <summary>
+        /// The generated code that registers <paramref name="entries"/> with <see cref="ContentNames"/> in the Editor and in
+        /// development builds, so content IDs print their names.
+        /// </summary>
+        internal static string NameRegistration(ContentKind kind, IEnumerable<(int value, string name)> entries)
+        {
+            var list = entries.Where(entry => entry.value != 0 && !string.IsNullOrEmpty(entry.name)).OrderBy(entry => entry.value).ToList();
+            if (list.Count == 0)
+                return null;
+            var code = new System.Text.StringBuilder();
+            code.AppendLine("#if UNITY_EDITOR || DEVELOPMENT_BUILD");
+            code.AppendLine();
+            code.AppendLine("    /// <summary>Registers the entries' names with ContentNames, in the Editor and development builds.</summary>");
+            code.AppendLine("#if UNITY_EDITOR");
+            code.AppendLine("    [global::UnityEditor.InitializeOnLoadMethod]");
+            code.AppendLine("#endif");
+            code.AppendLine("    [global::UnityEngine.RuntimeInitializeOnLoadMethod(global::UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]");
+            code.AppendLine("    private static void RegisterNames() =>");
+            code.AppendLine("        global::Threadforge.Threadlink.ContentNames.Register(");
+            code.AppendLine("            global::Threadforge.Threadlink.ContentKind." + kind + ",");
+            code.AppendLine("            new int[] { " + string.Join(", ", list.Select(entry => entry.value.ToString(System.Globalization.CultureInfo.InvariantCulture))) + " },");
+            code.AppendLine("            new string[] { " + string.Join(", ", list.Select(entry => GeneratedIds.Quote(entry.name))) + " }");
+            code.AppendLine("        );");
+            code.AppendLine("#endif");
+            return code.ToString();
         }
     }
 

@@ -82,17 +82,13 @@ namespace Threadforge.Threadlink
         private sealed class Residency : ISceneResidency
         {
             private readonly Scene scene;
-            private readonly GameObject[] roots;
-            private readonly bool[] activeOnPresentation;
+            private readonly SceneRoots roots;
             private UniTask? release;
 
             internal Residency(Scene scene)
             {
                 this.scene = scene;
-                roots = scene.GetRootGameObjects();
-                activeOnPresentation = new bool[roots.Length];
-                for (int i = 0; i < roots.Length; i++)
-                    activeOnPresentation[i] = roots[i].activeSelf;
+                roots = new SceneRoots(scene, false);
             }
 
             public Scene Scene => scene;
@@ -103,11 +99,7 @@ namespace Threadforge.Threadlink
             {
                 if (!IsLoaded)
                     return;
-                for (int i = 0; i < roots.Length; i++)
-                    if (roots[i] != null)
-                        roots[i].SetActive(presented && activeOnPresentation[i]);
-                if (presented)
-                    SceneManager.SetActiveScene(scene);
+                roots.SetPresented(presented);
             }
 
             public UniTask ReleaseAsync()

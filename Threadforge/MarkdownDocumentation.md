@@ -875,6 +875,7 @@ Iris.Publish(new CoinsChanged(12));
 | --- | --- |
 | `Iris.Subscribe<T>(callback)` | Returns a `SubscriptionToken`; dispose it to stop delivery. Copies and repeated disposal never remove another listener. |
 | `Iris.Subscribe<T>(owner, callback)` | Ends when the `MonoBehaviour` owner is destroyed. |
+| `Iris.Subscribe<TOwner, T>(owner, (owner, value) => …)` | As above, and passes the owner to the callback, so a `static` lambda can reach it without capturing anything. |
 | `Iris.Publish<T>(value)` | Delivers now, in subscription order. A listener that throws is logged and the others still run. |
 | `Iris.TryPublish<T>(value)` | As `Publish` when Iris is available; returns false otherwise, such as in a test session without Iris. Framework events use it. |
 | `Iris.TryPost<T>(value)` | From any thread: queues the event for the next Update. Returns false when the bounded queue is full or Iris is not linked. |
@@ -884,7 +885,7 @@ Additions during a publication take effect for the next publication; removals ta
 
 ### Frame callbacks
 
-`Iris.OnUpdate(owner, deltaTime => …)`, `OnFixedUpdate` and `OnLateUpdate` run after the corresponding MonoBehaviour phase and end with their owner. Iris also publishes `UpdateFrame`, `FixedFrame` and `LateFrame` (each with `DeltaTime`) for `Iris.Subscribe`. Iris inserts its markers into the PlayerLoop while it is linked and removes only its own markers at shutdown; a test session inside Play mode reuses the running session's markers.
+`Iris.OnUpdate(owner, deltaTime => …)`, `OnFixedUpdate` and `OnLateUpdate` run after the corresponding MonoBehaviour phase and end with their owner. Each also takes a callback that receives its owner, `Iris.OnUpdate(this, static (self, deltaTime) => self.Tick(deltaTime))`: the compiler caches a `static` lambda, so subscribing allocates nothing on the caller's side, where a method group such as `Iris.OnUpdate(this, Tick)` creates a new delegate every time. Frames never allocate. Iris also publishes `UpdateFrame`, `FixedFrame` and `LateFrame` (each with `DeltaTime`) for `Iris.Subscribe`. Iris inserts its markers into the PlayerLoop while it is linked and removes only its own markers at shutdown; a test session inside Play mode reuses the running session's markers.
 
 #### Driving frames from another simulation
 
@@ -1072,6 +1073,7 @@ public sealed class Portal : MonoBehaviour
 | `Nexus.CurrentScene` | The presented scene (or the active scene before the first transition). |
 | `Nexus.IsTransitioning` | Whether a transition is running. |
 | `Nexus.AddTransitionStep(prepare, committed)` | Joins every transition: `prepare` runs after the next scene loads and before it is shown (failing it keeps the current scene); `committed` runs after presentation. Dispose to leave. |
+| `Nexus.UseCurtain(ISceneCurtain)` | Covers every transition: the curtain closes before the next scene loads and opens after presentation or failure. One at a time; dispose to remove it. `FadeCurtain` is a ready-made colour fade. |
 
 ### Scene IDs
 
@@ -1081,7 +1083,35 @@ Nexus announces each transition on Iris: `SceneTransitionStarted` before the nex
 
 ### Presentation
 
-A loaded scene's roots are deactivated until presentation and reactivated with their authored active state; the presented scene becomes the active scene. Author scene roots inactive if nothing may run before presentation. Transitions are serialized: one runs at a time.
+A loaded scene's roots are deactivated until presentation and reactivated with their authored active state; the presented scene becomes the active scene, for Build Profile and Addressables scenes alike. Author scene roots inactive if nothing may run before presentation. Transitions are serialized: one runs at a time.
+
+Hiding and showing a scene change only the roots that are still in it. An object moved into another scene with `SceneManager.MoveGameObjectToScene`, such as a player carried from a held scene into the next level, belongs to that scene: hiding the scene it came from leaves it as it is.
+
+### Curtains
+
+A curtain covers the screen while the scene changes: a fade, or a loading screen. Nexus closes it after `SceneTransitionStarted` and before the next scene loads, waiting for it to finish; it opens it after presentation, or after a failure has left the current scene on screen, without waiting.
+
+```csharp
+public sealed class SceneFades : ThreadlinkSubsystem<SceneFades>
+{
+    private FadeCurtain fade;
+    private IDisposable curtain;
+
+    protected override void OnSubsystemInit()
+    {
+        fade = new FadeCurtain(0.35f);           // black, 0.35 s each way, in unscaled time
+        curtain = Nexus.UseCurtain(fade);
+    }
+
+    protected override void OnSubsystemDeinit()
+    {
+        curtain.Dispose();
+        fade.Dispose();
+    }
+}
+```
+
+`FadeCurtain(closeSeconds, openSeconds, color)` draws above everything with no Canvas, camera or render pipeline dependency, and reports its `Coverage` from 0 to 1. For a loading screen, implement `ISceneCurtain`: `CloseAsync(SceneTransitionStarted, token)` shows it, `OpenAsync(token)` hides it.
 
 ### Joining transitions
 
@@ -1921,6 +1951,7 @@ Addressables is the source of truth for content: groups, addresses, labels, deli
 
 - An ID's value derives from the entry's asset GUID when it is first mapped and never changes, so renaming, moving or regrouping the asset keeps serialized fields and saves valid. The generated member follows the asset's current group and name; an unmapped entry stays as an obsolete tombstone.
 - Fields of type `ContentAssetId`, `ContentPrefabId` or `ContentSceneId` show a dropdown of the mapped entries, so designer data refers to content without strings.
+- In the Editor and in development builds, an ID's `ToString()` and `TryGetName(out name)` give its asset's name, which the generated classes register with `ContentNames`. Release builds carry no names: an ID prints its kind and value, such as `Prefab 1842973211`.
 - Tools map entries through `ContentMapping.Map(paths)`, `Unmap`, `IsMapped` and `Apply`, exactly as ticking them on the page does.
 - Assets load through their Addressables reference. The **Content** validator reports mapped entries that are no longer addressable, whose kind changed, or whose group excludes GUIDs from the catalog (**Include GUIDs in Catalog**).
 
@@ -2417,7 +2448,7 @@ Diagnostics, Editor Mono, same machine, Unity 6000.6.9f1, 101 samples after warm
 | Practice | Rationale |
 |---|---|
 | Subscribe once and keep the token; dispose it with its owner. | Subscription churn allocates; publication does not. |
-| Subscribe with a method group or a cached delegate, not a new lambda per call. | The delegate is the subscription's one allocation. |
+| Subscribe with a `static` lambda that receives its owner (`Iris.OnUpdate(this, static (self, dt) => self.Tick(dt))`, `Iris.Subscribe(this, static (Owner self, T e) => …)`), or a cached delegate. | A method group or a capturing lambda creates a delegate on every subscription; a `static` lambda is created once. |
 | Post from workers with `Iris.TryPost`; posts arrive at the next Update. | Ingress is bounded and rejects instead of growing. |
 | Keep replay-sensitive logic in `FP` and `StatelessRNG`. | Hardware floating point and `UnityEngine.Random` are not reproducible across machines. |
 | Keep state that is copied, hashed or saved byte for byte in [Memory](#memory) blocks. | Raw-byte hashing is stable only when layout and padding are. |

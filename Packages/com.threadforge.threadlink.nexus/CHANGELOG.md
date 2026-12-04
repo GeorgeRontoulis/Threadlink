@@ -2,6 +2,17 @@
 
 All notable changes to this package are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.1.0]
+
+### Added
+
+- Curtains: `Nexus.UseCurtain(ISceneCurtain)` covers every transition, closing before the next scene loads and opening after presentation or failure. `FadeCurtain` is a full-screen colour fade in unscaled time with no Canvas, camera or render pipeline dependency.
+
+### Fixed
+
+- Hiding a scene no longer deactivates objects that were moved out of it into another scene, such as a player carried from a held scene into the next level.
+- A presented Addressables scene becomes the active scene, as Build Profile scenes already did, so objects created afterwards belong to it.
+
 ## [5.0.0]
 
 ### Changed

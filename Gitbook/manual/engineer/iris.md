@@ -25,6 +25,7 @@ Iris.Publish(new CoinsChanged(12));
 | --- | --- |
 | `Iris.Subscribe<T>(callback)` | Returns a `SubscriptionToken`; dispose it to stop delivery. Copies and repeated disposal never remove another listener. |
 | `Iris.Subscribe<T>(owner, callback)` | Ends when the `MonoBehaviour` owner is destroyed. |
+| `Iris.Subscribe<TOwner, T>(owner, (owner, value) => …)` | As above, and passes the owner to the callback, so a `static` lambda can reach it without capturing anything. |
 | `Iris.Publish<T>(value)` | Delivers now, in subscription order. A listener that throws is logged and the others still run. |
 | `Iris.TryPublish<T>(value)` | As `Publish` when Iris is available; returns false otherwise, such as in a test session without Iris. Framework events use it. |
 | `Iris.TryPost<T>(value)` | From any thread: queues the event for the next Update. Returns false when the bounded queue is full or Iris is not linked. |
@@ -34,7 +35,7 @@ Additions during a publication take effect for the next publication; removals ta
 
 ## Frame callbacks
 
-`Iris.OnUpdate(owner, deltaTime => …)`, `OnFixedUpdate` and `OnLateUpdate` run after the corresponding MonoBehaviour phase and end with their owner. Iris also publishes `UpdateFrame`, `FixedFrame` and `LateFrame` (each with `DeltaTime`) for `Iris.Subscribe`. Iris inserts its markers into the PlayerLoop while it is linked and removes only its own markers at shutdown; a test session inside Play mode reuses the running session's markers.
+`Iris.OnUpdate(owner, deltaTime => …)`, `OnFixedUpdate` and `OnLateUpdate` run after the corresponding MonoBehaviour phase and end with their owner. Each also takes a callback that receives its owner, `Iris.OnUpdate(this, static (self, deltaTime) => self.Tick(deltaTime))`: the compiler caches a `static` lambda, so subscribing allocates nothing on the caller's side, where a method group such as `Iris.OnUpdate(this, Tick)` creates a new delegate every time. Frames never allocate. Iris also publishes `UpdateFrame`, `FixedFrame` and `LateFrame` (each with `DeltaTime`) for `Iris.Subscribe`. Iris inserts its markers into the PlayerLoop while it is linked and removes only its own markers at shutdown; a test session inside Play mode reuses the running session's markers.
 
 ### Driving frames from another simulation
 
