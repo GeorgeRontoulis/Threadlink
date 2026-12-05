@@ -2,6 +2,12 @@
 
 All notable changes to this package are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.4.1]
+
+### Fixed
+
+- Unity 6000.6.12 reported "Script error (AuraEngine): Start() can not take parameters." Aura's private playback method shared the `Start` message name; it is renamed, so nothing changes for callers.
+
 ## [5.4.0]
 
 ### Added

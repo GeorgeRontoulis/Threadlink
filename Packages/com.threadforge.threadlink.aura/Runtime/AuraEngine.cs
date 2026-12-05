@@ -316,16 +316,16 @@ namespace Threadforge.Threadlink
             bool? loop = null,
             IDisposable retention = null,
             float initialGain = 1
-        ) => Start(cue, position, emitter, stopWithEmitter, dspStart, loop, retention, initialGain, false);
+        ) => StartVoice(cue, position, emitter, stopWithEmitter, dspStart, loop, retention, initialGain, false);
 
         /// <summary>
         /// Plays a cue once without handing out its handle, so the engine reuses the handle when the voice ends and
         /// repeated one-shots allocate nothing once warm. Returns false when a voice limit rejects it.
         /// </summary>
         public bool PlayOneShot(AudioCue cue, Vector3 position = default, Transform emitter = null) =>
-            Start(cue, position, emitter, false, 0, false, null, 1, true) != null;
+            StartVoice(cue, position, emitter, false, 0, false, null, 1, true) != null;
 
-        private PlaybackHandle Start(
+        private PlaybackHandle StartVoice(
             AudioCue cue,
             Vector3 position,
             Transform emitter,
