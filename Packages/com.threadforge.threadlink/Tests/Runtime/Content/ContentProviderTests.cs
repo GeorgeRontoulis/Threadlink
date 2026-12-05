@@ -223,5 +223,117 @@ namespace Threadforge.Threadlink.Tests
             Assert.That(provider.OutstandingRequests, Is.Zero);
             Assert.That(provider.GetHistory()[0].State, Is.EqualTo(RequestState.Released));
         }
+
+        // Records how one awaiter of a shared task finished.
+        private sealed class Awaiter
+        {
+            internal bool Done;
+            internal Exception Error;
+
+            internal static Awaiter Of(UniTask task)
+            {
+                var awaiter = new Awaiter();
+                awaiter.Run(task).Forget();
+                return awaiter;
+            }
+
+            private async UniTaskVoid Run(UniTask task)
+            {
+                try
+                {
+                    await task;
+                }
+                catch (Exception error)
+                {
+                    Error = error;
+                }
+                Done = true;
+            }
+        }
+
+        private static IEnumerator Until(Func<bool> done)
+        {
+            for (int i = 0; i < 120 && !done(); i++)
+                yield return null;
+        }
+
+        // Nexus awaits a scene's release while the provider observes it: two awaiters of one pending task.
+        [UnityTest]
+        public IEnumerator PendingReleaseCanBeAwaitedByEveryConsumer()
+        {
+            var backend = new Backend();
+            var provider = Provider(backend);
+            var request = provider.LoadAsync(id).GetAwaiter().GetResult();
+            var gate = new UniTaskCompletionSource<bool>();
+            backend.Acquired[0].Cleanup = gate.Task;
+            var release = request.ReleaseAsync();
+            var first = Awaiter.Of(release);
+            var second = Awaiter.Of(request.ReleaseAsync());
+            yield return null;
+            Assert.That(first.Done || second.Done, Is.False, "Both wait for the backend.");
+            gate.TrySetResult(true);
+            yield return Until(() => first.Done && second.Done);
+            Assert.That(first.Error, Is.Null);
+            Assert.That(second.Error, Is.Null);
+            Assert.That(backend.Acquired[0].Releases, Is.EqualTo(1), "One native release.");
+            Assert.That(provider.GetHistory()[0].State, Is.EqualTo(RequestState.Released));
+        }
+
+        [UnityTest]
+        public IEnumerator PendingReleaseFailureReachesEveryConsumer()
+        {
+            var backend = new Backend();
+            var provider = Provider(backend);
+            var request = provider.LoadAsync(id).GetAwaiter().GetResult();
+            var gate = new UniTaskCompletionSource<bool>();
+            backend.Acquired[0].Cleanup = gate.Task;
+            var first = Awaiter.Of(request.ReleaseAsync());
+            var second = Awaiter.Of(request.ReleaseAsync());
+            yield return null;
+            gate.TrySetException(new InvalidOperationException("unload failed"));
+            yield return Until(() => first.Done && second.Done);
+            Assert.That(first.Error, Is.TypeOf<InvalidOperationException>());
+            Assert.That(second.Error, Is.TypeOf<InvalidOperationException>());
+            Assert.That(backend.Acquired[0].Releases, Is.EqualTo(1));
+            Assert.That(provider.GetHistory()[0].State, Is.EqualTo(RequestState.CleanupFailed));
+        }
+
+        [UnityTest]
+        public IEnumerator PendingReleaseCancellationReachesEveryConsumer()
+        {
+            var backend = new Backend();
+            var provider = Provider(backend);
+            var request = provider.LoadAsync(id).GetAwaiter().GetResult();
+            var gate = new UniTaskCompletionSource<bool>();
+            backend.Acquired[0].Cleanup = gate.Task;
+            var first = Awaiter.Of(request.ReleaseAsync());
+            var second = Awaiter.Of(request.ReleaseAsync());
+            yield return null;
+            gate.TrySetCanceled();
+            yield return Until(() => first.Done && second.Done);
+            Assert.That(first.Error, Is.InstanceOf<OperationCanceledException>());
+            Assert.That(second.Error, Is.InstanceOf<OperationCanceledException>());
+            Assert.That(provider.GetHistory()[0].State, Is.EqualTo(RequestState.CleanupFailed));
+        }
+
+        private static async UniTask<string> SingleAwaiterCompletion(UniTaskCompletionSource<string> gate) => await gate.Task;
+
+        // A backend completion backed by an async method accepts one awaiter; the provider observes it and waits on it.
+        [UnityTest]
+        public IEnumerator PendingLoadWithASingleAwaiterSourceCompletes()
+        {
+            var gate = new UniTaskCompletionSource<string>();
+            var backend = new Backend { Completion = SingleAwaiterCompletion(gate) };
+            var provider = Provider(backend);
+            using var cancel = new CancellationTokenSource();
+            var load = provider.LoadAsync(id, cancel.Token);
+            yield return null;
+            gate.TrySetResult("late asset");
+            yield return Until(() => load.Status.IsCompleted());
+            var request = load.GetAwaiter().GetResult();
+            Assert.That(request.Asset, Is.EqualTo("late asset"));
+            request.Release();
+            Assert.That(provider.OutstandingRequests, Is.Zero);
+        }
     }
 }

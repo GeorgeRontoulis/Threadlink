@@ -144,8 +144,8 @@ namespace Threadforge.Threadlink
                 entries.Add(id, entry);
                 try
                 {
-                    // Preserved: every claim on the scene awaits the same load.
-                    entry.Load = backend.LoadAsync(id, lifetime.Token).Preserve();
+                    // Shared: every claim on the scene, and its release, awaits the same load, possibly at once.
+                    entry.Load = backend.LoadAsync(id, lifetime.Token).Share();
                 }
                 catch
                 {

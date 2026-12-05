@@ -4,6 +4,7 @@ Aura (`com.threadforge.threadlink.aura`) plays `AudioCue` assets on pooled Unity
 
 ```csharp
 Aura.Play(footstep, transform);          // follows the emitter, stops when it is destroyed
+Aura.PlayOneShot(footstep, feet.position); // no handle: allocation-free once warm
 Aura.Play(explosion, hitPoint);          // at a position
 var voice = Aura.Play(chime);            // 2D
 if (voice != null)
@@ -17,6 +18,7 @@ await Aura.FadeVolumeAsync(AudioCategories.Effects, 0, 0.5f);
 | API | Behavior |
 | --- | --- |
 | `Aura.Play(cue[, position \| emitter])` | Returns a `PlaybackHandle`, or null when the category or cue voice limit rejects the voice. |
+| `Aura.PlayOneShot(cue[, position \| emitter])` | Plays a voice the caller never controls, such as a footstep or an impact, under the same voice limits; returns whether it started. Its bookkeeping is pooled, so a warm call allocates nothing. |
 | `Aura.PlayAsync(ContentAssetId)` | Loads a mapped cue, such as `ContentAssets.Audio.Thunder`; it stays loaded while it plays. |
 | `PlaybackHandle` | `IsPlaying`, `RemainingSeconds`, `Stop()`, `FadeToAsync(gain, seconds, stopWhenFinished)`, `WaitAsync()` (how the voice ended). |
 | `Aura.PlayMusic(cue, crossfade)` / `StopMusic(fade)` / `CurrentMusic` | One looping music channel with crossfades. Playing the current music again does nothing. |

@@ -2,6 +2,13 @@
 
 All notable changes to this package are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.4.0]
+
+### Added
+
+- `Aura.PlayOneShot(cue[, position | emitter])` (and `AuraEngine.PlayOneShot`): plays a cue the caller never controls, such as a footstep or an impact, and returns whether a voice started. It respects category and cue voice limits like `Play`, but returns no `PlaybackHandle`, so its bookkeeping is pooled and a warm call allocates nothing.
+- The **Audio** Workspace page: every audio cue in the project grouped by category and edited beside the list, with **New** (in the design folder's `Audio`), Duplicate, Delete, each cue's validation state and a button to Aura's settings. The Audio validator reports cues Aura would refuse to play.
+
 ## [5.3.0]
 
 No changes; released with the framework's shared version.

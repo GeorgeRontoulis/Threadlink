@@ -1,16 +1,16 @@
 # Vault: Data and Definitions
 
-**Vault** holds the game's authored data. A **Vault** asset is a set of named, typed fields that designers build without code, one per entity: an enemy, a weapon, a level. Each field is either **Authored**, tuning data the game only reads, or **Runtime**, game state such as an enemy's current health that starts every session at its authored value and changes as the game plays. For data that needs a type of its own, engineers add **typed definitions**, which the game prepares into immutable values. Vault is part of the Threadlink core.
+**Vault** holds the game's authored data. A **Vault** asset is a set of named, typed fields that designers build without code, one per entity: an enemy, a weapon, a level. Each field is either **Authored**, tuning data the game only reads, or **Runtime**, game state such as an enemy's current health that starts every session at its authored value and changes as the game plays. For data that needs a type of its own, engineers add **typed definitions**: most are prepared into values that never change while the game plays, and **live definitions** are read as they are, so tuning them in Play mode takes effect at once. Vault is part of the Threadlink core.
 
 ## The Vault page
 
 **Threadlink ▸ Workspace ▸ Vault** lists every Vault and definition in the project, grouped by type. Type in the filter to narrow it by name, type or folder, and select one to edit it beside the list. ⚠ marks a definition that needs an authoring migration; **Migrate All** below the list migrates every marked one.
 
 - **New** creates a Vault, or a definition of any type that has a creation menu entry, beside the selected one (or in `Threadlink User/Design/Definitions`).
-- Right-click an entry to ping, duplicate or delete it. A duplicate gets its own identity.
+- Right-click an entry to ping, duplicate or delete it. A duplicate gets its own identity, and so does a copy made in the Project window or on disk.
 - To open an asset on the page, right-click it in the Project window and choose **Threadlink ▸ Open in Vault Page**, or use **Open in Vault Page** in its Inspector's context menu.
 
-In Play mode, typed definitions can still be edited: the change is kept after Play mode ends, and the running game keeps the value it already prepared. Vaults are read-only in Play mode; their Inspector shows their [live Runtime values](#watching-runtime-values) instead.
+In Play mode, definitions can still be edited, and the change is kept after Play mode ends. A live definition applies the edit at once; any other typed definition keeps the value the running game already prepared until the next session. The page says which applies. Vaults are read-only in Play mode; their Inspector shows their [live Runtime values](#watching-runtime-values) instead.
 
 ## Vaults
 
@@ -60,6 +60,8 @@ The engineering team decides what the game does with the Vault it receives.
 ## Creating typed definitions
 
 A typed definition is an asset type the engineering team wrote for data with its own rules, such as an enemy type whose health must be positive. The game prepares it into a value that never changes while it plays. Use the asset creation menu entry the engineering team added for the type (for example **Create ▸ Game ▸ Enemy Definition**), or **New** on the Vault page. A new asset receives a permanent identity and the type's current schema version. Moving or renaming the asset keeps its identity.
+
+A **live definition** is read by the game as it is rather than prepared, for data a system reads while it runs, such as a level generator's recipe or a character's movement tuning: change a value in Play mode and the next use sees it. It is created, validated and migrated like any other definition, but has no variants.
 
 Some fields hold one of several kinds of data, such as a reward that is coins, an item or an unlock. They show a type button: choose the kind, then fill in its values. Changing the kind keeps the values the two kinds share.
 

@@ -101,7 +101,7 @@ Designer data holds values and data shapes only: it never selects services or wi
 
 Every asynchronous API returns [UniTask](https://github.com/Cysharp/UniTask) (`UniTask` or `UniTask<T>`, namespace `Cysharp.Threading.Tasks`), which the core installs as a dependency. UniTask pools its async machinery, so steady-state asynchronous work does not allocate, and an `async UniTask` method that completes synchronously allocates nothing in release builds. Write your own listeners, steps and interactions as `async UniTask` methods and use UniTask's own helpers: `UniTask.CompletedTask`, `UniTask.FromResult`, `UniTask.WhenAll`, `UniTask.NextFrame`, `UniTask.WaitForSeconds`.
 
-- Await a UniTask once. To await one result in several places, call `.Preserve()` first.
+- Await a UniTask once. To await one result in several places, call Threadlink's `.Share()` first (namespace `Threadforge.Threadlink`). UniTask's own `.Preserve()` only supports awaiting again after the task has completed: while it is pending, a second awaiter of an `async` method throws "Already continuation registered".
 - Start work you do not await with `.Forget()`, so a failure is reported immediately; a discarded faulted UniTask is reported later as an unobserved exception.
 - The Editor compiles scripts in Debug mode, where every `async` method allocates its state machine once per call. Measure allocations in a player build or with the Editor's code optimization set to Release.
 

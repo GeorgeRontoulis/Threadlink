@@ -47,8 +47,9 @@ namespace Threadforge.Threadlink
         internal double StartDsp,
             EndDsp;
         internal long Order;
-        internal UniTaskCompletionSource<PlaybackEnd> Completed =
-            new UniTaskCompletionSource<PlaybackEnd>();
+        // Null for a one-shot: nothing awaits it, and the engine recycles its handle.
+        internal UniTaskCompletionSource<PlaybackEnd> Completed;
+        internal bool OneShot;
         internal UniTaskCompletionSource<bool> Fade;
         internal float FadeStart,
             FadeTarget,
@@ -115,6 +116,8 @@ namespace Threadforge.Threadlink
 
         private readonly List<PlaybackHandle> active = new List<PlaybackHandle>();
         private readonly Stack<AudioSource> pool = new Stack<AudioSource>();
+        // Handles of ended one-shots, reused so that repeated one-shots allocate nothing.
+        private readonly Stack<PlaybackHandle> oneShots = new Stack<PlaybackHandle>();
         private readonly Dictionary<string, Category> categories = new Dictionary<string, Category>(
             StringComparer.Ordinal
         );
@@ -313,6 +316,25 @@ namespace Threadforge.Threadlink
             bool? loop = null,
             IDisposable retention = null,
             float initialGain = 1
+        ) => Start(cue, position, emitter, stopWithEmitter, dspStart, loop, retention, initialGain, false);
+
+        /// <summary>
+        /// Plays a cue once without handing out its handle, so the engine reuses the handle when the voice ends and
+        /// repeated one-shots allocate nothing once warm. Returns false when a voice limit rejects it.
+        /// </summary>
+        public bool PlayOneShot(AudioCue cue, Vector3 position = default, Transform emitter = null) =>
+            Start(cue, position, emitter, false, 0, false, null, 1, true) != null;
+
+        private PlaybackHandle Start(
+            AudioCue cue,
+            Vector3 position,
+            Transform emitter,
+            bool stopWithEmitter,
+            double dspStart,
+            bool? loop,
+            IDisposable retention,
+            float initialGain,
+            bool oneShot
         )
         {
             if (float.IsNaN(initialGain) || initialGain < 0 || initialGain > 1)
@@ -418,21 +440,24 @@ namespace Threadforge.Threadlink
             source.maxDistance = cue.MaximumDistance;
             source.pitch = Mathf.Lerp(cue.Pitch.x, cue.Pitch.y, (float)random.NextDouble());
             source.transform.position = emitter != null ? emitter.position : position;
-            var handle = new PlaybackHandle
-            {
-                Engine = this,
-                Source = source,
-                Cue = cue,
-                Retention = retention,
-                Emitter = emitter,
-                FollowEmitter = emitter != null,
-                StopWithEmitter = stopWithEmitter,
-                Loop = source.loop,
-                BaseVolume = Mathf.Lerp(cue.Volume.x, cue.Volume.y, (float)random.NextDouble()),
-                Order = ++nextOrder,
-                StartDsp = Math.Max(AudioSettings.dspTime, dspStart),
-                Gain = initialGain,
-            };
+            var handle = oneShot && oneShots.Count > 0 ? oneShots.Pop() : new PlaybackHandle();
+            handle.Engine = this;
+            handle.Source = source;
+            handle.Cue = cue;
+            handle.Retention = retention;
+            handle.Emitter = emitter;
+            handle.FollowEmitter = emitter != null;
+            handle.StopWithEmitter = stopWithEmitter;
+            handle.Loop = source.loop;
+            handle.Started = false;
+            handle.BaseVolume = Mathf.Lerp(cue.Volume.x, cue.Volume.y, (float)random.NextDouble());
+            handle.Order = ++nextOrder;
+            handle.StartDsp = Math.Max(AudioSettings.dspTime, dspStart);
+            handle.Gain = initialGain;
+            handle.OneShot = oneShot;
+            handle.Completed = oneShot ? null : new UniTaskCompletionSource<PlaybackEnd>();
+            handle.Error = null;
+            handle.CleanupError = null;
             handle.EndDsp = double.PositiveInfinity;
             active.Add(handle);
             ApplyVolume(handle);
@@ -505,7 +530,10 @@ namespace Threadforge.Threadlink
             }
             voice.Cue = null;
             voice.Emitter = null;
-            endedVoices.Add((voice.Completed, reason));
+            if (voice.Completed != null)
+                endedVoices.Add((voice.Completed, reason));
+            if (voice.OneShot && oneShots.Count < poolCapacity)
+                oneShots.Push(voice);
             if (active.Count == 0)
             {
                 foreach (var category in categories.Values)
@@ -720,6 +748,7 @@ namespace Threadforge.Threadlink
                 if (source != null)
                     Release(source.gameObject);
             }
+            oneShots.Clear();
             previousVariation.Clear();
             variationOrder.Clear();
             categories.Clear();

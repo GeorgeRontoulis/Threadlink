@@ -41,6 +41,7 @@ public sealed class Rewards
 | --- | --- |
 | `value.SetFlag(flag)`, `ClearFlag(flag)`, `HasFlagUnsafe(flag)` | Enum flags without boxing, for any enum size. `HasFlagUnsafe` is true when any bit is shared. |
 | `a.IsSimilarTo(b)` | Floats (and `Vector2`, `Vector3`) equal within a relative tolerance of 1e-6. NaN equals nothing. |
+| `task.Share()` | A `UniTask` or `UniTask<T>` that any number of consumers can await, before or after it completes; results, failures and cancellation reach every one. Use it instead of UniTask's `.Preserve()`, which supports a second awaiter only after completion. |
 | `list.DisposeSafely()` | Disposes an `UnsafeList<T>` only if it was created. |
 | `this.CacheSibling(ref field)` | Assigns the sibling component of the field's type when the object has one, typically from `OnValidate`, so the reference is serialized instead of looked up at runtime. |
 | `reference.GetSafeLocalizedString(fallback)` | Dextra: the string of a `LocalizedString` in the current locale, or the fallback when it names no table entry. |

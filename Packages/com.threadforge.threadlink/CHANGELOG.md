@@ -2,6 +2,19 @@
 
 All notable changes to this package are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.4.0]
+
+### Added
+
+- `VaultDefinition`: a definition the game reads as it is, straight from the asset, for data a system compiles or reads while it runs, such as a level generator's recipe or a controller's tuning. Unlike `VaultAsset<T>`, which prepares once into an immutable value for the session, an edit in Play mode applies at once. It keeps the rest of Vault authoring: a permanent identity, a schema derived from its type, an authored version with explicit migrations, its own checks in `ValidateAuthoring`, and the Vault page, which lists it and notes in Play mode that edits apply at once.
+- Copied Vault assets receive their own identity. Duplicating an asset in the Project window, or copying its file, copied its identity, which Vault then rejected as a duplicate; on import, an asset whose identity an older asset already holds now gets a new one, with a log line naming both. Assets imported together that share one are still reported by the Vault validator, since there is no telling which is the copy.
+- `task.Share()` for `UniTask` and `UniTask<T>` (namespace `Threadforge.Threadlink`): a task that any number of consumers can await, before or after it completes, with results, failures and cancellation reaching every one. UniTask's `.Preserve()` only memoizes a completed task; while the task is pending, a second awaiter of an `async` method throws "Already continuation registered".
+- `AssetBrowserPage<T>`: a Workspace page base that lists every asset of one type, filtered and grouped, and edits the selected one beside the list, with **New**, Ping, Duplicate and Delete, like the Vault page. Override `Description`, `NewAssetFolder`, `GroupOf`, `AddHeader` and `AddDetails` to shape it.
+
+### Fixed
+
+- Content: a load or release awaited by several consumers while it was still pending could throw "Already continuation registered" for all but the first. Pending loads and releases are now shared with `Share()`.
+
 ## [5.3.0]
 
 ### Removed

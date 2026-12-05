@@ -39,5 +39,19 @@ namespace Threadforge.Threadlink.Editor.Tests
             Assert.That(VaultPage.Selected, Is.SameAs(copy));
             Assert.That(VaultValidator.FindDefinitions(), Has.Member(created).And.Member(copy));
         }
+
+        // Duplicating in the Project window copies the file, identity included: the copy must get its own.
+        [Test]
+        public void ACopiedFileGetsItsOwnIdentityOnImport()
+        {
+            var original = VaultPage.Create(typeof(Vault), Folder);
+            string from = AssetDatabase.GetAssetPath(original);
+            string to = AssetDatabase.GenerateUniqueAssetPath(from);
+            Assert.That(AssetDatabase.CopyAsset(from, to), Is.True);
+            var copy = AssetDatabase.LoadAssetAtPath<Vault>(to);
+            Assert.That(copy.Identity, Is.Not.EqualTo(Guid.Empty));
+            Assert.That(copy.Identity, Is.Not.EqualTo(original.Identity));
+            Assert.That(AssetDatabase.LoadAssetAtPath<Vault>(from).Identity, Is.EqualTo(original.Identity), "The original keeps its identity.");
+        }
     }
 }

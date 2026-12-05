@@ -139,6 +139,37 @@ namespace Threadforge.Threadlink.Tests
             navigator.ShutdownAsync().GetAwaiter().GetResult();
         }
 
+        private static async UniTask<ISceneResidency> SingleAwaiterLoad(UniTaskCompletionSource<ISceneResidency> gate) => await gate.Task;
+
+        // The Addressables backend loads through an async method, which accepts one awaiter: claims on a loading scene
+        // must still share it.
+        [UnityTest]
+        public IEnumerator ConcurrentClaimsShareALoadThatAcceptsOneAwaiter()
+        {
+            var gate = new UniTaskCompletionSource<ISceneResidency>();
+            var backend = new Backend { Pending = SingleAwaiterLoad(gate) };
+            var navigator = new SceneNavigator(backend);
+            var id = Guid.NewGuid();
+            var first = navigator.HoldAsync(id);
+            var second = navigator.HoldAsync(id);
+            yield return null;
+            var scene = new Scene();
+            gate.TrySetResult(scene);
+            for (int i = 0; i < 120 && !(first.Status.IsCompleted() && second.Status.IsCompleted()); i++)
+                yield return null;
+            Assert.That(backend.Loads, Is.EqualTo(1));
+            var a = first.GetAwaiter().GetResult();
+            var b = second.GetAwaiter().GetResult();
+            a.ReleaseAsync().GetAwaiter().GetResult();
+            Assert.That(scene.Released, Is.Zero);
+            var cleanup = b.ReleaseAsync();
+            for (int i = 0; i < 120 && !cleanup.Status.IsCompleted(); i++)
+                yield return null;
+            cleanup.GetAwaiter().GetResult();
+            Assert.That(scene.Released, Is.EqualTo(1));
+            navigator.ShutdownAsync().GetAwaiter().GetResult();
+        }
+
         [Test]
         public void ExternalUnloadDoesNotPreventRecoveryTransition()
         {

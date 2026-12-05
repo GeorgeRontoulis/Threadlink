@@ -361,17 +361,17 @@ A StatelessRNG domain separates the random numbers of one system from another. E
 
 ## Vault: Data and Definitions
 
-**Vault** holds the game's authored data. A **Vault** asset is a set of named, typed fields that designers build without code, one per entity: an enemy, a weapon, a level. Each field is either **Authored**, tuning data the game only reads, or **Runtime**, game state such as an enemy's current health that starts every session at its authored value and changes as the game plays. For data that needs a type of its own, engineers add **typed definitions**, which the game prepares into immutable values. Vault is part of the Threadlink core.
+**Vault** holds the game's authored data. A **Vault** asset is a set of named, typed fields that designers build without code, one per entity: an enemy, a weapon, a level. Each field is either **Authored**, tuning data the game only reads, or **Runtime**, game state such as an enemy's current health that starts every session at its authored value and changes as the game plays. For data that needs a type of its own, engineers add **typed definitions**: most are prepared into values that never change while the game plays, and **live definitions** are read as they are, so tuning them in Play mode takes effect at once. Vault is part of the Threadlink core.
 
 ### The Vault page
 
 **Threadlink ▸ Workspace ▸ Vault** lists every Vault and definition in the project, grouped by type. Type in the filter to narrow it by name, type or folder, and select one to edit it beside the list. ⚠ marks a definition that needs an authoring migration; **Migrate All** below the list migrates every marked one.
 
 - **New** creates a Vault, or a definition of any type that has a creation menu entry, beside the selected one (or in `Threadlink User/Design/Definitions`).
-- Right-click an entry to ping, duplicate or delete it. A duplicate gets its own identity.
+- Right-click an entry to ping, duplicate or delete it. A duplicate gets its own identity, and so does a copy made in the Project window or on disk.
 - To open an asset on the page, right-click it in the Project window and choose **Threadlink ▸ Open in Vault Page**, or use **Open in Vault Page** in its Inspector's context menu.
 
-In Play mode, typed definitions can still be edited: the change is kept after Play mode ends, and the running game keeps the value it already prepared. Vaults are read-only in Play mode; their Inspector shows their [live Runtime values](#watching-runtime-values) instead.
+In Play mode, definitions can still be edited, and the change is kept after Play mode ends. A live definition applies the edit at once; any other typed definition keeps the value the running game already prepared until the next session. The page says which applies. Vaults are read-only in Play mode; their Inspector shows their [live Runtime values](#watching-runtime-values) instead.
 
 ### Vaults
 
@@ -421,6 +421,8 @@ The engineering team decides what the game does with the Vault it receives.
 ### Creating typed definitions
 
 A typed definition is an asset type the engineering team wrote for data with its own rules, such as an enemy type whose health must be positive. The game prepares it into a value that never changes while it plays. Use the asset creation menu entry the engineering team added for the type (for example **Create ▸ Game ▸ Enemy Definition**), or **New** on the Vault page. A new asset receives a permanent identity and the type's current schema version. Moving or renaming the asset keeps its identity.
+
+A **live definition** is read by the game as it is rather than prepared, for data a system reads while it runs, such as a level generator's recipe or a character's movement tuning: change a value in Play mode and the next use sees it. It is created, validated and migrated like any other definition, but has no variants.
 
 Some fields hold one of several kinds of data, such as a reward that is coins, an item or an unlock. They show a type button: choose the kind, then fill in its values. Changing the kind keeps the values the two kinds share.
 
@@ -477,7 +479,7 @@ Create **Create ▸ Threadlink ▸ SOAP ▸ GameObject Set** and add **Runtime S
 
 ## Audio Cues
 
-An **audio cue** describes one sound the game can play: which clips, how loud, how varied, where in space and how important. Create one with **Create ▸ Threadlink ▸ Aura ▸ Audio Cue**.
+An **audio cue** describes one sound the game can play: which clips, how loud, how varied, where in space and how important. Create one with **Create ▸ Threadlink ▸ Aura ▸ Audio Cue**, or with **New** on the **Audio** page of **Threadlink ▸ Workspace**, which lists every cue by category, edits the selected one beside the list, flags cues Aura would refuse to play and opens Aura's settings.
 
 | Setting | Effect |
 |---|---|
@@ -808,7 +810,7 @@ Designer data holds values and data shapes only: it never selects services or wi
 
 Every asynchronous API returns [UniTask](https://github.com/Cysharp/UniTask) (`UniTask` or `UniTask<T>`, namespace `Cysharp.Threading.Tasks`), which the core installs as a dependency. UniTask pools its async machinery, so steady-state asynchronous work does not allocate, and an `async UniTask` method that completes synchronously allocates nothing in release builds. Write your own listeners, steps and interactions as `async UniTask` methods and use UniTask's own helpers: `UniTask.CompletedTask`, `UniTask.FromResult`, `UniTask.WhenAll`, `UniTask.NextFrame`, `UniTask.WaitForSeconds`.
 
-- Await a UniTask once. To await one result in several places, call `.Preserve()` first.
+- Await a UniTask once. To await one result in several places, call Threadlink's `.Share()` first (namespace `Threadforge.Threadlink`). UniTask's own `.Preserve()` only supports awaiting again after the task has completed: while it is pending, a second awaiter of an `async` method throws "Already continuation registered".
 - Start work you do not await with `.Forget()`, so a failure is reported immediately; a discarded faulted UniTask is reported later as an unobserved exception.
 - The Editor compiles scripts in Debug mode, where every `async` method allocates its state machine once per call. Measure allocations in a player build or with the Editor's code optimization set to Release.
 
@@ -1251,6 +1253,7 @@ Aura (`com.threadforge.threadlink.aura`) plays `AudioCue` assets on pooled Unity
 
 ```csharp
 Aura.Play(footstep, transform);          // follows the emitter, stops when it is destroyed
+Aura.PlayOneShot(footstep, feet.position); // no handle: allocation-free once warm
 Aura.Play(explosion, hitPoint);          // at a position
 var voice = Aura.Play(chime);            // 2D
 if (voice != null)
@@ -1264,6 +1267,7 @@ await Aura.FadeVolumeAsync(AudioCategories.Effects, 0, 0.5f);
 | API | Behavior |
 | --- | --- |
 | `Aura.Play(cue[, position \| emitter])` | Returns a `PlaybackHandle`, or null when the category or cue voice limit rejects the voice. |
+| `Aura.PlayOneShot(cue[, position \| emitter])` | Plays a voice the caller never controls, such as a footstep or an impact, under the same voice limits; returns whether it started. Its bookkeeping is pooled, so a warm call allocates nothing. |
 | `Aura.PlayAsync(ContentAssetId)` | Loads a mapped cue, such as `ContentAssets.Audio.Thunder`; it stays loaded while it plays. |
 | `PlaybackHandle` | `IsPlaying`, `RemainingSeconds`, `Stop()`, `FadeToAsync(gain, seconds, stopWhenFinished)`, `WaitAsync()` (how the voice ended). |
 | `Aura.PlayMusic(cue, crossfade)` / `StopMusic(fade)` / `CurrentMusic` | One looping music channel with crossfades. Playing the current music again does nothing. |
@@ -1670,7 +1674,7 @@ private void OnAttack(VaultAnimationEvent attack)
 
 ### Typed definitions
 
-A typed definition is an asset type with its own runtime type: use one for data whose values need validation, computing or a fixed shape that code is written against, such as an enemy type whose health must be positive. `VaultAsset<T>` definitions prepare once into an immutable `T` that game code reads, and `VaultVariant<T>` definitions inherit from a parent definition and override some of its values.
+A typed definition is an asset type with its own runtime type: use one for data whose values need validation, computing or a fixed shape that code is written against, such as an enemy type whose health must be positive. `VaultAsset<T>` definitions prepare once into an immutable `T` that game code reads, and `VaultVariant<T>` definitions inherit from a parent definition and override some of its values. `VaultDefinition`s are read as they are ([Live definitions](#live-definitions)).
 
 #### Defining a type
 
@@ -1749,7 +1753,35 @@ Nested serializable data works as usual in authoring classes, and so does `[Seri
 
 #### Preparation
 
-Preparing a definition checks its schema and version, that its identity is set and unique, and that variants do not form a cycle. Any failure throws, naming the asset; nothing is silently skipped. A definition whose authored version differs from its type's `SchemaVersion` fails until it is migrated.
+Preparing a definition checks its schema and version, that its identity is set and unique, and that variants do not form a cycle. Any failure throws, naming the asset; nothing is silently skipped. A definition whose authored version differs from its type's `SchemaVersion` fails until it is migrated. A copy of an asset, made in the Project window or on disk, receives a new identity when it is imported; assets imported together that share one are reported by the Vault validator.
+
+#### Live definitions
+
+A prepared value is shared for the session, so an edit made in Play mode reaches the game only in the next session. For data a system compiles or reads while it runs, such as a level generator's recipe or a controller's tuning, derive from `VaultDefinition` instead and read its fields directly:
+
+```csharp
+[CreateAssetMenu(menuName = "Game/Movement Tuning")]
+public sealed class MovementTuning : VaultDefinition
+{
+    [Min(0)] public float WalkSpeed = 3;
+    [Min(0)] public float SprintSpeed = 6;
+
+    protected override void ValidateAuthoring()
+    {
+        if (SprintSpeed < WalkSpeed)
+            throw new InvalidOperationException("Sprint speed must not be below walk speed.");
+    }
+}
+```
+
+| Member | Behavior |
+| --- | --- |
+| `Identity` | Permanent, assigned when the asset is created and kept when it moves; key derived data, such as a random seed, on it rather than on the asset's path. |
+| `Schema` | Derived from the definition type's name; override with a fixed GUID only to keep it through a rename. |
+| `SchemaVersion`, `MigrateAuthoring` | As for typed definitions ([Authoring versions](#authoring-versions)). |
+| `ValidateDefinition()` | Checks the authored version is current, then runs `ValidateAuthoring()`. Call it where the data is first used, or from your own validation, to reject bad data with a message instead of clamping it. |
+
+A live definition is listed and edited on the Vault page like any other, which notes in Play mode that edits apply at once. It has no runtime type and no variants; game code is responsible for not mutating it. Subclasses that override `Awake` or `OnValidate` must call the base method, which assigns the identity in the Editor.
 
 #### Variants
 
@@ -2267,6 +2299,7 @@ public sealed class Rewards
 | --- | --- |
 | `value.SetFlag(flag)`, `ClearFlag(flag)`, `HasFlagUnsafe(flag)` | Enum flags without boxing, for any enum size. `HasFlagUnsafe` is true when any bit is shared. |
 | `a.IsSimilarTo(b)` | Floats (and `Vector2`, `Vector3`) equal within a relative tolerance of 1e-6. NaN equals nothing. |
+| `task.Share()` | A `UniTask` or `UniTask<T>` that any number of consumers can await, before or after it completes; results, failures and cancellation reach every one. Use it instead of UniTask's `.Preserve()`, which supports a second awaiter only after completion. |
 | `list.DisposeSafely()` | Disposes an `UnsafeList<T>` only if it was created. |
 | `this.CacheSibling(ref field)` | Assigns the sibling component of the field's type when the object has one, typically from `OnValidate`, so the reference is serialized instead of looked up at runtime. |
 | `reference.GetSafeLocalizedString(fallback)` | Dextra: the string of a `LocalizedString` in the current locale, or the fallback when it names no table entry. |
@@ -2344,6 +2377,7 @@ Open **Threadlink ▸ Workspace** for a UI Toolkit window, in the Threadlink the
 | Rendering | Core | The render pipeline: packages, the default and per-quality-level pipeline assets, pipeline and renderer assets |
 | Content | Core | The Content mapping: every Addressables group with a toggle per entry, Apply, labels and problems |
 | Vault | Core | Every Vault and typed definition, searchable and grouped by type, with the selected one's Inspector (and a Vault's live Runtime values in Play mode); New, Duplicate and Delete; pending migrations and **Migrate All** |
+| Audio | Aura | Every audio cue by category with the selected one's Inspector and validation state; New, Duplicate and Delete; a button to Aura's settings |
 | Input | Dextra | Input action assets and the Input System settings |
 | Localization | Dextra | Localization setup, locales, string tables and their folders |
 | Starter | Starter | Sample import, build-scene setup and starter content checks |
@@ -2490,6 +2524,8 @@ A package adds a native domain by implementing `IIdDomainTarget` in an Editor as
 ### Extending the Workspace
 
 Derive a public class from `WorkspacePage` (implement `IFillsWorkspace` for a page that fills the window instead of scrolling) or implement `IWorkspaceValidator`, with a public parameterless constructor, in an Editor assembly that references `Threadforge.Threadlink.Editor`. Use `WorkspaceUI`, `ConfigUI` and `ThreadlinkTheme` for consistent styling: `ThreadlinkTheme.Apply` on an element you own, or `ThreadlinkTheme.Host(parent)` where the parent is shared, such as the root a Project Settings page receives. Pages and validators are discovered with `TypeCache`; runtime assemblies are never scanned. Validators report issues and never modify assets; `WorkspaceValidation.RunAll()` runs them from scripts and continuous integration.
+
+To give a kind of designer asset a page like the Vault page, derive from `AssetBrowserPage<T>`: it lists every `T` in the project with a filter and groups, edits the selected one beside the list, and offers **New**, Ping, Duplicate and Delete. Override `Description`, `NewAssetFolder` (null hides **New**), `GroupOf`, `AddHeader` (for buttons such as one that opens related settings) and `AddDetails` (for rows above the Inspector, such as validation). Aura's Audio page is one.
 
 ### Framework development tools
 

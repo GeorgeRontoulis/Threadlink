@@ -175,7 +175,7 @@ namespace Threadforge.Threadlink.Editor
             detail.Clear();
             if (selected == null)
             {
-                detail.Add(WorkspaceUI.Text("Select a Vault or definition to edit it here. Typed definitions can be edited in Play mode; Vaults are read-only while the game runs."));
+                detail.Add(WorkspaceUI.Text("Select a Vault or definition to edit it here. Definitions can be edited in Play mode; Vaults are read-only while the game runs."));
                 return;
             }
             var target = selected;
@@ -185,6 +185,8 @@ namespace Threadforge.Threadlink.Editor
                 detail.Add(
                     target is Vault
                         ? WorkspaceUI.Row("Play mode", "Vaults are read-only while the game runs: it reads this asset, and Runtime fields change in the session, not here.")
+                    : target is VaultDefinition
+                        ? WorkspaceUI.Row("Play mode", "Edits apply at once: the game reads this definition as it is. They stay after Play mode ends.")
                         : WorkspaceUI.Row("Play mode", "Edits change the asset and stay after Play mode ends. The session keeps the value it already prepared.", severity: IssueSeverity.Warning)
                 );
             var inspector = new InspectorElement(target);

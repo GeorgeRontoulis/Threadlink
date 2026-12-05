@@ -164,7 +164,7 @@ private void OnAttack(VaultAnimationEvent attack)
 
 ## Typed definitions
 
-A typed definition is an asset type with its own runtime type: use one for data whose values need validation, computing or a fixed shape that code is written against, such as an enemy type whose health must be positive. `VaultAsset<T>` definitions prepare once into an immutable `T` that game code reads, and `VaultVariant<T>` definitions inherit from a parent definition and override some of its values.
+A typed definition is an asset type with its own runtime type: use one for data whose values need validation, computing or a fixed shape that code is written against, such as an enemy type whose health must be positive. `VaultAsset<T>` definitions prepare once into an immutable `T` that game code reads, and `VaultVariant<T>` definitions inherit from a parent definition and override some of its values. `VaultDefinition`s are read as they are ([Live definitions](#live-definitions)).
 
 ### Defining a type
 
@@ -243,7 +243,35 @@ Nested serializable data works as usual in authoring classes, and so does `[Seri
 
 ### Preparation
 
-Preparing a definition checks its schema and version, that its identity is set and unique, and that variants do not form a cycle. Any failure throws, naming the asset; nothing is silently skipped. A definition whose authored version differs from its type's `SchemaVersion` fails until it is migrated.
+Preparing a definition checks its schema and version, that its identity is set and unique, and that variants do not form a cycle. Any failure throws, naming the asset; nothing is silently skipped. A definition whose authored version differs from its type's `SchemaVersion` fails until it is migrated. A copy of an asset, made in the Project window or on disk, receives a new identity when it is imported; assets imported together that share one are reported by the Vault validator.
+
+### Live definitions
+
+A prepared value is shared for the session, so an edit made in Play mode reaches the game only in the next session. For data a system compiles or reads while it runs, such as a level generator's recipe or a controller's tuning, derive from `VaultDefinition` instead and read its fields directly:
+
+```csharp
+[CreateAssetMenu(menuName = "Game/Movement Tuning")]
+public sealed class MovementTuning : VaultDefinition
+{
+    [Min(0)] public float WalkSpeed = 3;
+    [Min(0)] public float SprintSpeed = 6;
+
+    protected override void ValidateAuthoring()
+    {
+        if (SprintSpeed < WalkSpeed)
+            throw new InvalidOperationException("Sprint speed must not be below walk speed.");
+    }
+}
+```
+
+| Member | Behavior |
+| --- | --- |
+| `Identity` | Permanent, assigned when the asset is created and kept when it moves; key derived data, such as a random seed, on it rather than on the asset's path. |
+| `Schema` | Derived from the definition type's name; override with a fixed GUID only to keep it through a rename. |
+| `SchemaVersion`, `MigrateAuthoring` | As for typed definitions ([Authoring versions](#authoring-versions)). |
+| `ValidateDefinition()` | Checks the authored version is current, then runs `ValidateAuthoring()`. Call it where the data is first used, or from your own validation, to reject bad data with a message instead of clamping it. |
+
+A live definition is listed and edited on the Vault page like any other, which notes in Play mode that edits apply at once. It has no runtime type and no variants; game code is responsible for not mutating it. Subclasses that override `Awake` or `OnValidate` must call the base method, which assigns the identity in the Editor.
 
 ### Variants
 

@@ -136,6 +136,23 @@ namespace Threadforge.Threadlink
         public static PlaybackHandle Play(AudioCue cue, Transform emitter) =>
             Instance.Engine.Play(cue, emitter != null ? emitter.position : default, emitter, stopWithEmitter: emitter != null);
 
+        /// <summary>
+        /// Plays a cue once, without position (2D, or at the listener for 3D cues), and allocates nothing once warm: use
+        /// it for frequent sounds such as footsteps and impacts. There is no handle to stop or await. Returns false
+        /// when a voice limit rejects the sound.
+        /// </summary>
+        public static bool PlayOneShot(AudioCue cue) => Instance.Engine.PlayOneShot(cue);
+
+        /// <summary>Plays a cue once at a world position, allocating nothing once warm. Returns false when rejected.</summary>
+        public static bool PlayOneShot(AudioCue cue, Vector3 position) => Instance.Engine.PlayOneShot(cue, position);
+
+        /// <summary>
+        /// Plays a cue once, following <paramref name="emitter"/> while it plays (it finishes where the emitter was if the
+        /// emitter is destroyed), allocating nothing once warm. Returns false when rejected.
+        /// </summary>
+        public static bool PlayOneShot(AudioCue cue, Transform emitter) =>
+            Instance.Engine.PlayOneShot(cue, emitter != null ? emitter.position : default, emitter);
+
         /// <summary>Loads a mapped cue (a ContentAssets ID) and plays it; the cue stays loaded while it plays.</summary>
         public static async UniTask<PlaybackHandle> PlayAsync(ContentAssetId cue, CancellationToken token = default) =>
             await Instance.Engine.PlayCueAsync(

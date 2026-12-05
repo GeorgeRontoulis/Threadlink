@@ -1,6 +1,6 @@
 # Audio Cues
 
-An **audio cue** describes one sound the game can play: which clips, how loud, how varied, where in space and how important. Create one with **Create ▸ Threadlink ▸ Aura ▸ Audio Cue**.
+An **audio cue** describes one sound the game can play: which clips, how loud, how varied, where in space and how important. Create one with **Create ▸ Threadlink ▸ Aura ▸ Audio Cue**, or with **New** on the **Audio** page of **Threadlink ▸ Workspace**, which lists every cue by category, edits the selected one beside the list, flags cues Aura would refuse to play and opens Aura's settings.
 
 | Setting | Effect |
 |---|---|

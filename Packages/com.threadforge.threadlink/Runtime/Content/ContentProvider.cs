@@ -140,8 +140,8 @@ namespace Threadforge.Threadlink
                     start()
                     ?? throw new InvalidOperationException("Backend returned no acquisition.");
                 record.Handle = operation.Handle;
-                // Preserved so the late outcome can still be observed after a cancelled wait.
-                var completion = operation.Completion.Preserve();
+                // Shared so the late outcome can still be observed after a cancelled wait.
+                var completion = operation.Completion.Share();
                 Observe(completion);
                 T result = token.CanBeCanceled ? await completion.AttachExternalCancellation(token) : await completion;
                 token.ThrowIfCancellationRequested();
@@ -232,7 +232,8 @@ namespace Threadforge.Threadlink
                 if (operation is IAsyncResourceCleanup asynchronous)
                 {
                     record.State = RequestState.Releasing;
-                    var pending = CompleteReleaseAsync(record, asynchronous.Cleanup, outcome).Preserve();
+                    // Shared: the caller and the provider's own observer both await it while it is pending.
+                    var pending = CompleteReleaseAsync(record, asynchronous.Cleanup, outcome).Share();
                     Observe(pending);
                     return pending;
                 }

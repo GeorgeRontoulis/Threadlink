@@ -1,6 +1,6 @@
 {
   "name": "com.threadforge.threadlink",
-  "version": "5.3.0",
+  "version": "5.4.0",
   "displayName": "Threadlink",
   "description": "The Threadlink core: the subsystem runtime that deploys before the first scene, Iris events, Chronos game time, content loading by generated ID through Addressables, Vault data (designer-built Vaults with Authored and Runtime fields, and typed definitions), generated IDs, engineering settings, memory toolkits, project setup and the Editor Workspace with the Runtime monitor, Vault, Code Generation and Content pages.",
   "unity": "6000.6",

@@ -14,6 +14,7 @@ Open **Threadlink ▸ Workspace** for a UI Toolkit window, in the Threadlink the
 | Rendering | Core | The render pipeline: packages, the default and per-quality-level pipeline assets, pipeline and renderer assets |
 | Content | Core | The Content mapping: every Addressables group with a toggle per entry, Apply, labels and problems |
 | Vault | Core | Every Vault and typed definition, searchable and grouped by type, with the selected one's Inspector (and a Vault's live Runtime values in Play mode); New, Duplicate and Delete; pending migrations and **Migrate All** |
+| Audio | Aura | Every audio cue by category with the selected one's Inspector and validation state; New, Duplicate and Delete; a button to Aura's settings |
 | Input | Dextra | Input action assets and the Input System settings |
 | Localization | Dextra | Localization setup, locales, string tables and their folders |
 | Starter | Starter | Sample import, build-scene setup and starter content checks |
@@ -160,6 +161,8 @@ A package adds a native domain by implementing `IIdDomainTarget` in an Editor as
 ## Extending the Workspace
 
 Derive a public class from `WorkspacePage` (implement `IFillsWorkspace` for a page that fills the window instead of scrolling) or implement `IWorkspaceValidator`, with a public parameterless constructor, in an Editor assembly that references `Threadforge.Threadlink.Editor`. Use `WorkspaceUI`, `ConfigUI` and `ThreadlinkTheme` for consistent styling: `ThreadlinkTheme.Apply` on an element you own, or `ThreadlinkTheme.Host(parent)` where the parent is shared, such as the root a Project Settings page receives. Pages and validators are discovered with `TypeCache`; runtime assemblies are never scanned. Validators report issues and never modify assets; `WorkspaceValidation.RunAll()` runs them from scripts and continuous integration.
+
+To give a kind of designer asset a page like the Vault page, derive from `AssetBrowserPage<T>`: it lists every `T` in the project with a filter and groups, edits the selected one beside the list, and offers **New**, Ping, Duplicate and Delete. Override `Description`, `NewAssetFolder` (null hides **New**), `GroupOf`, `AddHeader` (for buttons such as one that opens related settings) and `AddDetails` (for rows above the Inspector, such as validation). Aura's Audio page is one.
 
 ## Framework development tools
 

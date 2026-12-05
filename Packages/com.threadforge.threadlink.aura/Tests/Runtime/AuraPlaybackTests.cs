@@ -172,6 +172,54 @@ namespace Threadforge.Threadlink.Tests
             Assert.That(retention.Released, Is.EqualTo(1));
         }
 
+        // Footsteps and impacts play every few frames: once warm, a one-shot must allocate nothing.
+        [UnityTest]
+        public IEnumerator OneShotsRespectLimitsRecycleAndAllocateNothingOnceWarm()
+        {
+            SelectTestListener();
+            var shortClip = AudioClip.Create("Short test", 256, 1, 44100, false);
+            var oneShot = ScriptableObject.CreateInstance<AudioCue>();
+            try
+            {
+                oneShot.Variations = new[] { new AudioCue.Variation { Clip = shortClip } };
+                oneShot.VoiceLimit = 2;
+                Assert.That(engine.PlayOneShot(oneShot), Is.True);
+                Assert.That(engine.PlayOneShot(oneShot, Vector3.one), Is.True);
+                Assert.That(engine.PlayOneShot(oneShot), Is.False, "The voice limit rejects a third.");
+                Assert.That(engine.ActiveVoices, Is.EqualTo(2));
+                for (int i = 0; i < 600 && engine.ActiveVoices > 0; i++)
+                    yield return null;
+                Assert.That(engine.ActiveVoices, Is.Zero, "One-shots end on their own.");
+                Assert.That(engine.PlayOneShot(oneShot), Is.True, "Warm call.");
+                Assert.That(
+                    () =>
+                    {
+                        engine.PlayOneShot(oneShot);
+                    },
+                    UnityEngine.TestTools.Constraints.ConstraintExtensions.AllocatingGCMemory(Is.Not)
+                );
+                Assert.That(engine.ActiveVoices, Is.EqualTo(2));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(oneShot);
+                UnityEngine.Object.DestroyImmediate(shortClip);
+            }
+        }
+
+        [Test]
+        public void OneShotsDoNotDisturbHandledVoices()
+        {
+            SelectTestListener();
+            var voice = engine.Play(cue);
+            cue.VoiceLimit = 2;
+            Assert.That(engine.PlayOneShot(cue), Is.True);
+            Assert.That(engine.ActiveVoices, Is.EqualTo(2));
+            voice.Stop();
+            Assert.That(voice.Completion.GetAwaiter().GetResult(), Is.EqualTo(PlaybackEnd.Stopped));
+            Assert.That(engine.ActiveVoices, Is.EqualTo(1));
+        }
+
         [Test]
         public void MissingListenerAndInvalidCueAreExplicitFailures()
         {
