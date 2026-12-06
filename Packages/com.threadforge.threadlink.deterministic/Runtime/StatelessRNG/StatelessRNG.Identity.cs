@@ -26,12 +26,25 @@ namespace Threadforge.Threadlink
             void Compose(ref Identity identity);
         }
 
-        /// <summary>The identity a stream is made from, built one part at a time. Order matters: (a, b) and (b, a) differ.</summary>
+        /// <summary>
+        /// The identity a stream is made from, built one part at a time. Order matters: (a, b) and (b, a) differ.
+        /// <para>
+        /// An identity is also a deterministic, order-sensitive 64-bit hash of its parts, the same on every machine:
+        /// start one from a seed, add parts, and read <see cref="Key"/>. Use it to digest state for replay, save and
+        /// desync checks. It is not a cryptographic hash.
+        /// </para>
+        /// </summary>
         public struct Identity
         {
-            internal ulong Key { get; private set; }
+            /// <summary>The parts folded so far: the seed of the stream this identity makes, or a digest of the parts.</summary>
+            public ulong Key { get; private set; }
 
-            internal Identity(ulong key) => Key = key;
+            /// <summary>Starts an identity at <paramref name="seed"/>, such as a digest's version or a world seed.</summary>
+            public Identity(ulong seed) => Key = seed;
+
+            /// <summary>1 for true and 0 for false.</summary>
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public void Add(bool part) => Add(part ? 1UL : 0UL);
 
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public void Add(ulong part) => Key = Fold(Key, part);

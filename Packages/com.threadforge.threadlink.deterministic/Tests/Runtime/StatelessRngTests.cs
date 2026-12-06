@@ -83,6 +83,43 @@ namespace Threadforge.Threadlink.Tests
         }
 
         [Test]
+        public void IdentitiesDigestTheirPartsInOrder()
+        {
+            var digest = new StatelessRNG.Identity(7);
+            digest.Add(1UL);
+            digest.Add(2);
+            digest.Add(3U);
+            digest.Add(true);
+            // SplitMix64 folding, computed outside Unity; a digest is part of save and replay formats, so it never changes.
+            Assert.That(digest.Key, Is.EqualTo(0xCEB7148E61CC5814UL));
+
+            var same = new StatelessRNG.Identity(7);
+            same.Add(1L);
+            same.Add(2U);
+            same.Add(3);
+            same.Add(1UL);
+            Assert.That(same.Key, Is.EqualTo(digest.Key), "A part's value counts, not its type.");
+
+            var reordered = new StatelessRNG.Identity(7);
+            reordered.Add(2);
+            reordered.Add(1);
+            reordered.Add(3);
+            reordered.Add(true);
+            Assert.That(reordered.Key, Is.Not.EqualTo(digest.Key));
+
+            var otherSeed = new StatelessRNG.Identity(8);
+            otherSeed.Add(1);
+            otherSeed.Add(2);
+            otherSeed.Add(3);
+            otherSeed.Add(true);
+            Assert.That(otherSeed.Key, Is.Not.EqualTo(digest.Key));
+
+            var falsehood = new StatelessRNG.Identity(0);
+            falsehood.Add(false);
+            Assert.That(falsehood.Key, Is.Not.EqualTo(new StatelessRNG.Identity(0).Key), "A zero part still changes the digest.");
+        }
+
+        [Test]
         public void NamedDomainsAndPartsAreStableAndCaseInsensitive()
         {
             Assert.That(StatelessRNG.Part("  Loot "), Is.EqualTo(StatelessRNG.Part("loot")));
