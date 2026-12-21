@@ -92,7 +92,7 @@ namespace Threadforge.Threadlink
 
         private void Compact()
         {
-            if (depth != 0)
+            if (depth != 0 || items.Count == Count)
                 return;
             int remaining = 0;
             for (int i = 0; i < items.Count; i++)

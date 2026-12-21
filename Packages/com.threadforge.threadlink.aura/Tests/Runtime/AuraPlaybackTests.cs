@@ -45,6 +45,20 @@ namespace Threadforge.Threadlink.Tests
             }
         }
 
+        [Test]
+        public void InvalidFadeCannotReplaceRunningFade()
+        {
+            SelectTestListener();
+            var voice = engine.Play(cue);
+            var pending = voice.FadeToAsync(0, 1);
+            Assert.Throws<ArgumentOutOfRangeException>(() => voice.FadeToAsync(float.NaN, 1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => voice.FadeToAsync(1, float.PositiveInfinity));
+            Assert.Throws<ArgumentOutOfRangeException>(() => engine.FadeCategoryAsync("Music", 1, float.NaN));
+            Assert.That(pending.Status.IsCompleted(), Is.False);
+            voice.Stop();
+            Assert.That(pending.Status.IsCanceled(), Is.True);
+        }
+
         [SetUp]
         public void SetUp()
         {

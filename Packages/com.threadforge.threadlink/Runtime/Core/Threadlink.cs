@@ -47,10 +47,12 @@ namespace Threadforge.Threadlink
         private Iris iris;
         private int busy;
         private bool deployed;
+        private bool ending;
         private bool disposed;
 
         private Threadlink(Threadlink previous, bool isolated)
         {
+            previous?.CheckOpen();
             this.previous = previous;
             this.isolated = isolated;
         }
@@ -212,7 +214,7 @@ namespace Threadforge.Threadlink
         /// code reloads; players call it on quit.</summary>
         internal static void ShutdownCurrent()
         {
-            while (current != null)
+            while (current != null && !current.ending && !current.disposed)
                 current.Dispose();
         }
 
@@ -230,9 +232,14 @@ namespace Threadforge.Threadlink
         /// </summary>
         public void Dispose()
         {
-            if (disposed)
+            if (disposed || ending)
                 return;
             CheckThread();
+            if (!ReferenceEquals(current, this))
+                throw new InvalidOperationException("Dispose nested Threadlink sessions in reverse creation order.");
+            if (!IsSettled)
+                throw new InvalidOperationException("Cannot end a session while starting a subsystem.");
+            ending = true;
             Announce(new SessionEnding(SessionId));
             disposed = true;
             try
@@ -338,7 +345,7 @@ namespace Threadforge.Threadlink
             var requester = core.initializing.Count > 0 ? core.initializing[core.initializing.Count - 1] : null;
             if (!core.subsystems.TryGetValue(type, out var subsystem))
             {
-                if (trying || create == null || core.disposed)
+                if (trying || create == null || core.disposed || core.ending)
                     return trying ? null : throw new SubsystemUnavailableException(type, type.Name + " is not part of the current Threadlink session.");
                 if (!core.isolated && type.IsDefined(typeof(ManualRegistrationAttribute), false))
                     throw new SubsystemUnavailableException(
@@ -520,7 +527,7 @@ namespace Threadforge.Threadlink
         private void CheckOpen()
         {
             CheckThread();
-            if (disposed)
+            if (disposed || ending)
                 throw new ObjectDisposedException(nameof(Threadlink), "This Threadlink session has shut down.");
         }
     }

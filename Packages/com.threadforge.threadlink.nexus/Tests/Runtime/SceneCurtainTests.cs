@@ -11,6 +11,16 @@ namespace Threadforge.Threadlink.Tests
 
     public sealed class SceneCurtainTests
     {
+        [Test]
+        public void CancelledInstantFadeLeavesCoverageUntouched()
+        {
+            using var curtain = new FadeCurtain(0);
+            var close = curtain.CloseAsync(default, new CancellationToken(true));
+            Assert.Catch<OperationCanceledException>(() => close.GetAwaiter().GetResult());
+            Assert.That(curtain.Coverage, Is.Zero);
+            Assert.Throws<ArgumentOutOfRangeException>(() => new FadeCurtain(float.PositiveInfinity));
+        }
+
         private sealed class RecordingCurtain : ISceneCurtain
         {
             internal readonly List<string> Heard;

@@ -90,6 +90,16 @@ namespace Threadforge.Threadlink.Tests
             Assert.Throws<SnapshotSchemaException>(() => schema.Read(new byte[] { 1, 2 }));
         }
 
+        [Test]
+        public void MaximumIntervalCannotOverflowOrLatchSaving()
+        {
+            var schedule = new AutosaveSchedule(TimeSpan.MaxValue);
+            bool Tick() => schedule.AdvanceAsync(TimeSpan.MaxValue, true, _ => UniTask.CompletedTask).GetAwaiter().GetResult();
+            Assert.That(Tick(), Is.True);
+            Assert.That(schedule.IsSaving, Is.False);
+            Assert.That(Tick(), Is.False);
+        }
+
         [UnityTest]
         public IEnumerator AutosaveNeedsAnExplicitBoundaryAndDoesNotOverlap()
         {

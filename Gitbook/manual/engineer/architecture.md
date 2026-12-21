@@ -85,7 +85,7 @@ Framework subsystems follow the same pattern and expose their API as static meth
 | `Threadlink.Lifetime` | Cancelled when the session ends. |
 | `core.Subsystems` | Every subsystem in initialization order, then any that failed. |
 | `Threadlink.Operations`, `Threadlink.BeginOperation` | The session's operation log. See [Diagnostics](diagnostics.md). |
-| `Threadlink.DeployIsolated()` | A separate core for tests and tools; it becomes current until disposed and starts empty. `core.Add<T>()` boots and initializes a subsystem; one that another uses joins on first use. |
+| `Threadlink.DeployIsolated()` | A separate core for tests and tools; it becomes current until disposed and starts empty. Dispose nested sessions in reverse creation order after startup finishes. A second disposal during `SessionEnding` has no effect. `core.Add<T>()` boots and initializes a subsystem; one that another uses joins on first use. |
 
 ## Design and engineering
 

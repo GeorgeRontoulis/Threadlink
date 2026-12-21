@@ -2,6 +2,18 @@
 
 All notable changes to this package are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.6.0]
+
+### Fixed
+
+- A session now announces shutdown once even if a listener calls Dispose. Nested sessions must close in reverse creation order after startup.
+- Iris defers new listeners during async delivery, skips removed listeners and waits for started work on cancellation. Posted shutdown no longer dispatches a frame on a closed bus.
+- ID generation rejects name collisions before writing and escapes line breaks in string literals and documentation.
+
+### Changed
+
+- Iris avoids copying listener arrays for sequential async delivery. Iris and Vault skip compaction when no listener was removed. Unchanged ID ledgers are left alone.
+
 ## [5.5.0]
 
 No changes; released with the framework's shared version.

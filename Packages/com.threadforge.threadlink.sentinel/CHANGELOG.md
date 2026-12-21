@@ -2,6 +2,12 @@
 
 All notable changes to this package are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.6.0]
+
+### Fixed
+
+- Autosave computes elapsed time since the last attempt so large intervals cannot overflow and leave the scheduler permanently busy.
+
 ## [5.5.0]
 
 No changes; released with the framework's shared version.

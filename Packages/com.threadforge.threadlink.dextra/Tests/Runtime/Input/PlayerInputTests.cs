@@ -17,6 +17,48 @@ namespace Threadforge.Threadlink.Tests
         private Keyboard otherKeyboard;
         private PlayerInputContext player;
 
+        [Test]
+        public void PathOnlyActionsDoNotAliasAndEmptyIdNeverResolves()
+        {
+            Assert.That(player.Action(new InputId(Guid.Empty, "Gameplay/Use")).name, Is.EqualTo("Use"));
+            Assert.That(player.Action(new InputId(Guid.Empty, "UI/Accept")).name, Is.EqualTo("Accept"));
+            Assert.Throws<ArgumentException>(() => player.Action(default));
+        }
+
+        [Test]
+        public void InvalidReassignmentPreservesActiveRebind()
+        {
+            var pending = player.Rebind("Gameplay/Use", 0);
+            Assert.Throws<ArgumentException>(() => player.ReassignDevices(new InputDevice[] { null }));
+            bool wasPending = !pending.Status.IsCompleted();
+            player.CancelRebind();
+            Assert.That(pending.Status.IsCanceled(), Is.True);
+            Assert.That(wasPending, Is.True);
+        }
+
+        [Test]
+        public void DefaultClaimResumesAfterBlockAndOnlySuccessfulBindingChangesNotify()
+        {
+            var map = player.Actions.FindActionMap("Gameplay");
+            using var gameplay = player.Claim(InputMapId.Of(map));
+            using (player.ClaimByName(10, true, "UI"))
+                Assert.That(map.enabled, Is.False);
+            Assert.That(map.enabled, Is.True);
+            int changes = 0;
+            player.BindingsChanged = _ => changes++;
+            string saved = player.ExportBindings();
+            var pending = player.Rebind("Gameplay/Use", 0);
+            Assert.Throws<InvalidOperationException>(player.ResetBindings);
+            Assert.Throws<InvalidOperationException>(() => player.ClearConflictingBinding(map.actions[0].bindings[0].id));
+            player.CancelRebind();
+            Assert.That(pending.Status.IsCanceled(), Is.True);
+            Assert.That(changes, Is.Zero);
+            player.ImportBindings(saved);
+            Assert.That(changes, Is.Zero);
+            player.ResetBindings();
+            Assert.That(changes, Is.EqualTo(1));
+        }
+
         [SetUp]
         public void SetUp()
         {

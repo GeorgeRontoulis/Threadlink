@@ -48,10 +48,14 @@ namespace Threadforge.Threadlink.Editor
             string interfaceMap
         )
         {
-            string path = Path.GetFullPath(Template);
-            string json = File.Exists(path)
-                ? File.ReadAllText(path)
-                : "{\"name\":\"Actions\",\"maps\":[{\"name\":\"Player\",\"id\":\"\",\"actions\":[],\"bindings\":[]},{\"name\":\"UI\",\"id\":\"\",\"actions\":[],\"bindings\":[]}],\"controlSchemes\":[]}";
+            // Registry packages live in Library/PackageCache. Packages/... is an AssetDatabase path.
+            var package = UnityEditor.PackageManager.PackageInfo.FindForAssetPath(Template);
+            if (package == null)
+                throw new InvalidOperationException("Install the Unity Input System before creating player actions.");
+            string path = Path.Combine(package.resolvedPath, Template.Substring(package.assetPath.Length + 1));
+            if (!File.Exists(path))
+                throw new FileNotFoundException("The Input System action template is missing.", path);
+            string json = File.ReadAllText(path);
             json = Regex.Replace(
                 json,
                 "\"id\"\\s*:\\s*\"[^\"]*\"",
@@ -60,18 +64,18 @@ namespace Threadforge.Threadlink.Editor
             json = Regex.Replace(
                 json,
                 "\"name\"\\s*:\\s*\"ProjectWideActionsTemplate\"",
-                "\"name\": \"" + name + "\""
+                _ => "\"name\": " + GeneratedIds.Quote(name)
             );
             json = Regex.Replace(
                 json,
                 "\"name\"\\s*:\\s*\"Player\"",
-                "\"name\": \"" + gameplayMap + "\""
+                _ => "\"name\": " + GeneratedIds.Quote(gameplayMap)
             );
             if (interfaceMap != "UI")
                 json = Regex.Replace(
                     json,
                     "(\"maps\"[\\s\\S]*?)\"name\"\\s*:\\s*\"UI\"",
-                    match => match.Groups[1].Value + "\"name\": \"" + interfaceMap + "\""
+                    match => match.Groups[1].Value + "\"name\": " + GeneratedIds.Quote(interfaceMap)
                 );
             return json;
         }

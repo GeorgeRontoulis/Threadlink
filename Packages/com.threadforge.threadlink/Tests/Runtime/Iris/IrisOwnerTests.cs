@@ -5,6 +5,16 @@ namespace Threadforge.Threadlink.Tests
 
     public sealed class IrisOwnerTests
     {
+        [Test]
+        public void PostedShutdownDoesNotPublishToTheDisposedFrameBus()
+        {
+            using var core = Threadlink.DeployIsolated(typeof(Iris));
+            using var driver = Iris.DriveFramesExternally();
+            Iris.Subscribe<Ping>(_ => core.Dispose());
+            Assert.That(Iris.TryPost(new Ping(1)), Is.True);
+            Assert.DoesNotThrow(() => Iris.RunUpdate(1));
+        }
+
         private sealed class Listener : MonoBehaviour
         {
             internal int Heard;

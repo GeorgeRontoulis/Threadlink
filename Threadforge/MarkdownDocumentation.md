@@ -794,7 +794,7 @@ Framework subsystems follow the same pattern and expose their API as static meth
 | `Threadlink.Lifetime` | Cancelled when the session ends. |
 | `core.Subsystems` | Every subsystem in initialization order, then any that failed. |
 | `Threadlink.Operations`, `Threadlink.BeginOperation` | The session's operation log. See [Diagnostics](#diagnostics-1). |
-| `Threadlink.DeployIsolated()` | A separate core for tests and tools; it becomes current until disposed and starts empty. `core.Add<T>()` boots and initializes a subsystem; one that another uses joins on first use. |
+| `Threadlink.DeployIsolated()` | A separate core for tests and tools; it becomes current until disposed and starts empty. Dispose nested sessions in reverse creation order after startup finishes. A second disposal during `SessionEnding` has no effect. `core.Add<T>()` boots and initializes a subsystem; one that another uses joins on first use. |
 
 ### Design and engineering
 
@@ -1148,6 +1148,7 @@ Vector2 move = player.Read(GameInput.Gameplay.Move);       // InputId<Vector2>: 
 if (player.WasPressed(GameInput.Gameplay.Jump)) Jump();
 jumpPrompt.text = player.Prompt(GameInput.Gameplay.Jump);  // follows the last used device
 
+using var gameplay = player.Claim(GameInput.Maps.Gameplay); // priority 0, suspended by blocking screens
 using (player.Claim(200, true, GameInput.Maps.UI)) { }     // a blocking interface claim
 var conflicts = await player.RebindAsync(GameInput.Gameplay.Jump);
 
@@ -1158,6 +1159,7 @@ Dextra.RemovePlayer(second);
 | API | Behavior |
 | --- | --- |
 | `player.Action(id)`, `WasPressed`, `WasReleased`, `IsPressed`, `Read(InputId<T>)` | Action queries by `InputId`. `Read` returns the action's value type. |
+| `player.Claim(map)` | Keeps one map active at priority zero until disposal. |
 | `player.Claim(priority, blocksLower, maps)` | Enables `InputMapId` maps by priority while the returned claim lives; a blocking claim suspends lower maps. |
 | `player.RebindAsync(id, binding = 0)`, `GetConflicts(id, binding = 0)` | Interactive rebinding on the player's own devices; returns conflicts. |
 | `player.ResetBindings()`, `ExportBindings()`, `ImportBindings(json)` | Binding overrides. |
@@ -1196,7 +1198,7 @@ pause.Root.Q<Button>("resume").clicked += () => Dextra.Screens.CloseAsync(pause)
 var map = await Dextra.Screens.OpenAsync(ContentPrefabs.Screens.Map, ScreenLayer.Overlay);   // a mapped prefab
 ```
 
-A screen prepares before it shows, takes focus, and by default blocks gameplay input by claiming the interface map above gameplay. Closing it restores focus and input to what was below. Layers are `Hud`, `Overlay`, `Menu` and `Modal`. Prefab screens carry a `ToolkitScreen` or, with uGUI installed, a `UGuiScreen`. `ScreenHandle.Root` is the root element of a UI Toolkit screen; `ScreenHandle.GameObject` its GameObject. `Dextra.Screens.DefaultPanel` overrides the configured panel settings at runtime.
+A screen prepares before it shows, takes focus, and by default blocks gameplay input by claiming the interface map above gameplay. Only the most recent menu and the most recent modal are visible within their layers. Hidden screens cannot hold focus. Closing a screen restores focus and input to what was below. Layers are `Hud`, `Overlay`, `Menu` and `Modal`. Prefab screens carry a `ToolkitScreen` or, with uGUI installed, a `UGuiScreen`. `ScreenHandle.Root` is the root element of a UI Toolkit screen; `ScreenHandle.GameObject` its GameObject. `Dextra.Screens.DefaultPanel` overrides the configured panel settings at runtime.
 
 #### Back
 
@@ -1218,7 +1220,7 @@ With uGUI installed (`com.unity.ugui`), Dextra provides the session's one `Event
 | Setting | Effect |
 | --- | --- |
 | **Provide Event System** | On by default. Off: scenes bring their own EventSystem, as without Dextra. |
-| **UI Actions** | The actions the UI module reads: a map with `Point`, `Click`, `Navigate`, `Submit`, `Cancel` and the other UI actions, matched by name. The module reads a copy, so enabling them never touches the asset or a player's actions. Empty: the Input System's default UI actions. |
+| **UI Actions** | The actions the UI module reads: a map with `Point`, `Click`, `Navigate`, `Submit`, `Cancel` and the other UI actions, matched by name. The module uses a copy of the configured interface map, then looks for `UI` or the only map in a single-map asset. Missing actions stay unbound. An empty setting uses the Input System defaults. |
 
 `DextraEventSystem.Current` is the EventSystem (also `EventSystem.current`) and `DextraEventSystem.Module` its `InputSystemUIInputModule`. UI Toolkit screens work with or without it.
 
@@ -2138,7 +2140,8 @@ A `StatelessRNG.Source` holds a world's seed. Every machine simulating a world u
 
 - **Streams.** Each draw advances the stream copy it is made on; `Position` counts the draws. Create streams where you roll, one per purpose, entity and tick, so a result never depends on how many draws came before it. Two streams created from the same identity give the same numbers. `Fork(part)` derives a finer stream from a stream's identity, independent of the draws made on it.
 - **Identity.** Parts fold in order through SplitMix64's finalizer, with each part mixed on its own first. Order matters, equal parts don't cancel, a zero seed with zero parts isn't degenerate, and a domain's whole 32-bit ID counts. `CreateStream` takes a domain alone, up to three `ulong` parts, a `ReadOnlySpan<ulong>` of any number (`stackalloc` allocates nothing), or an `IContext`.
-- **Contexts.** An `IContext` is a readonly struct that adds parts that belong together, always in the same order, through `Compose(ref StatelessRNG.Identity identity)`. `Identity.Add` accepts `ulong`, `long`, `uint`, `int`, `FP` (its raw value) and `string`.
+- **Contexts.** An `IContext` is a readonly struct that adds parts that belong together, always in the same order, through `Compose(ref StatelessRNG.Identity identity)`. `Identity.Add` accepts `ulong`, `long`, `uint`, `int`, `bool`, `FP` (its raw value) and `string`.
+- **Digests.** An identity is also a deterministic, order-sensitive 64-bit hash. Start one with `new StatelessRNG.Identity(version)`, `Add` each part of the state, then read `Key`. Use it to compare simulation states for replay, save and desync checks. A part's value counts, not its type, so add a count before any list whose length varies. It is not a cryptographic hash.
 - **Strings.** `StatelessRNG.Part(text)` turns a string into a part, hashed as Threadlink hashes names (trimmed, ignoring case). Hash fixed strings once and keep the part.
 
 ```csharp

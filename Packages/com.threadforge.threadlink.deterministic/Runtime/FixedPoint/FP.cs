@@ -426,16 +426,30 @@ namespace Threadforge.Threadlink
         public static FP Lerp(FP a, FP b, FP t) => LerpUnclamped(a, b, Clamp01(t));
 
         /// <summary>Where <paramref name="value"/> lies from <paramref name="a"/> (0) to <paramref name="b"/> (1), clamped; 0 when they are equal.</summary>
-        public static FP InverseLerp(FP a, FP b, FP value) =>
-            a == b ? Zero : Clamp01((value - a) / (b - a));
+        public static FP InverseLerp(FP a, FP b, FP value)
+        {
+            if (a == b || (a < b ? value <= a : value >= a))
+                return Zero;
+            if (a < b ? value >= b : value <= b)
+                return One;
+            // A full-range distance fits in unsigned 64 bits, but not a signed FP difference.
+            ulong span = Distance(a, b);
+            ulong offset = Distance(a, value);
+            ulong ratio = DivRem128(offset >> FRACTIONAL_BITS, offset << FRACTIONAL_BITS, span, out ulong remainder);
+            if (remainder >= span - remainder)
+                ratio++;
+            return new((long)ratio);
+        }
+
+        private static ulong Distance(FP a, FP b) =>
+            a < b ? unchecked((ulong)b.RawValue - (ulong)a.RawValue) : unchecked((ulong)a.RawValue - (ulong)b.RawValue);
 
         /// <summary><paramref name="current"/> moved toward <paramref name="target"/> by at most <paramref name="maxDelta"/>.</summary>
         public static FP MoveTowards(FP current, FP target, FP maxDelta)
         {
-            FP delta = target - current;
-            return Abs(delta) <= maxDelta
-                ? target
-                : current + (delta.RawValue > 0L ? maxDelta : -maxDelta);
+            if (maxDelta.RawValue >= 0 && Distance(current, target) <= (ulong)maxDelta.RawValue)
+                return target;
+            return current < target ? current + maxDelta : current - maxDelta;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

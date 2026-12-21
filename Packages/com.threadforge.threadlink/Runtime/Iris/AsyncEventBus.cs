@@ -66,24 +66,6 @@ namespace Threadforge.Threadlink
             internal int Active;
             internal int Publishing;
 
-            // Snapshot buffers owned by the channel. Unlike ArrayPool<T>.Shared, which trims its cache when the garbage
-            // collector runs, retained buffers keep warmed publications allocation-free. Nested publications take
-            // further buffers, so the stacks hold at most the deepest nesting seen.
-            private readonly Stack<Registration<T>[]> freeSnapshots = new Stack<Registration<T>[]>();
-            private readonly Stack<long[]> freeGenerations = new Stack<long[]>();
-
-            internal void Rent(int count, out Registration<T>[] snapshot, out long[] generations)
-            {
-                snapshot = freeSnapshots.Count != 0 && freeSnapshots.Peek().Length >= count ? freeSnapshots.Pop() : new Registration<T>[Math.Max(4, count * 2)];
-                generations = freeGenerations.Count != 0 && freeGenerations.Peek().Length >= count ? freeGenerations.Pop() : new long[snapshot.Length];
-            }
-
-            internal void Return(Registration<T>[] snapshot, long[] generations)
-            {
-                freeSnapshots.Push(snapshot);
-                freeGenerations.Push(generations);
-            }
-
             internal Channel(AsyncEventBus bus) => this.bus = bus;
 
             internal AsyncSubscription Add(Func<T, CancellationToken, UniTask> handler)
@@ -123,7 +105,7 @@ namespace Threadforge.Threadlink
 
             internal void Compact()
             {
-                if (Publishing != 0)
+                if (Publishing != 0 || Items.Count == Active)
                     return;
                 int remaining = 0;
                 for (int i = 0; i < Items.Count; i++)
@@ -197,10 +179,8 @@ namespace Threadforge.Threadlink
             if (channel == null || channel.Active == 0)
                 return;
             int count = channel.Items.Count;
-            channel.Rent(count, out var snapshot, out var generations);
-            channel.Items.CopyTo(0, snapshot, 0, count);
-            for (int i = 0; i < count; i++)
-                generations[i] = snapshot[i].Generation;
+            // The publishing guard keeps every slot stable across awaits. Appended listeners
+            // are beyond count, and removals null the handler until the last publisher exits.
             channel.Publishing++;
             try
             {
@@ -209,9 +189,7 @@ namespace Threadforge.Threadlink
                     token.ThrowIfCancellationRequested();
                     if (disposed)
                         throw new OperationCanceledException(lifetime.Token);
-                    // Skip listeners removed (or recycled) after this publication started.
-                    var item = snapshot[i];
-                    var handler = item.Generation == generations[i] ? item.Handler : null;
+                    var handler = channel.Items[i].Handler;
                     if (handler == null)
                         continue;
                     await handler(value, token);
@@ -219,17 +197,9 @@ namespace Threadforge.Threadlink
             }
             finally
             {
-                Finish(channel, snapshot, generations, count);
-            }
-        }
-
-        private void Finish<T>(Channel<T> channel, Registration<T>[] snapshot, long[] generations, int count)
-        {
-            channel.Publishing--;
-            Array.Clear(snapshot, 0, count);
-            channel.Return(snapshot, generations);
-            if (!disposed)
+                channel.Publishing--;
                 channel.Compact();
+            }
         }
 
         /// <summary>Starts every current listener and awaits all of them. One failure is rethrown; several are aggregated.</summary>
@@ -245,18 +215,27 @@ namespace Threadforge.Threadlink
             channel.Publishing++;
             try
             {
-                foreach (var item in channel.Items)
-                    if (item.Handler != null)
+                // Publishing prevents compaction and slot reuse. Capture the boundary before callbacks append.
+                int count = channel.Items.Count;
+                for (int i = 0; i < count; i++)
+                {
+                    if (disposed || token.IsCancellationRequested)
                     {
-                        try
-                        {
-                            started.Add(item.Handler(value, token));
-                        }
-                        catch (Exception error)
-                        {
-                            (errors ??= new List<Exception>()).Add(error);
-                        }
+                        (errors ??= new List<Exception>()).Add(new OperationCanceledException(disposed ? lifetime.Token : token));
+                        break;
                     }
+                    var handler = channel.Items[i].Handler;
+                    if (handler == null)
+                        continue;
+                    try
+                    {
+                        started.Add(handler(value, token));
+                    }
+                    catch (Exception error)
+                    {
+                        (errors ??= new List<Exception>()).Add(error);
+                    }
+                }
             }
             finally
             {
@@ -328,11 +307,17 @@ namespace Threadforge.Threadlink
                 return;
             CheckThread();
             disposed = true;
-            lifetime.Cancel();
-            foreach (var channel in channels.Values)
-                channel.Clear();
-            channels.Clear();
-            responders.Clear();
+            try
+            {
+                lifetime.Cancel();
+            }
+            finally
+            {
+                foreach (var channel in channels.Values)
+                    channel.Clear();
+                channels.Clear();
+                responders.Clear();
+            }
         }
 
         private Channel<T> GetChannel<T>(bool create)

@@ -10,12 +10,46 @@ namespace Threadforge.Threadlink.Tests
 
     public class ScreenHostTests
     {
+        [TestCase(ScreenLayer.Menu)]
+        [TestCase(ScreenLayer.Modal)]
+        public void HiddenScreenCannotKeepFocusBehindPassiveReplacement(ScreenLayer layer)
+        {
+            var factory = new Factory { Next = new View() };
+            using var host = new ScreenHost(factory);
+            var hud = host.OpenAsync(Guid.NewGuid(), ScreenLayer.Hud).GetAwaiter().GetResult();
+            var hidden = factory.Next = new View();
+            var original = host.OpenAsync(Guid.NewGuid(), layer).GetAwaiter().GetResult();
+            factory.Next = new View();
+            var passive = host.OpenAsync(Guid.NewGuid(), layer, takesFocus: false).GetAwaiter().GetResult();
+            Assert.That(hidden.Visible || hidden.Focused, Is.False);
+            Assert.That(host.Focused, Is.SameAs(hud));
+            host.CloseAsync(passive).GetAwaiter().GetResult();
+            Assert.That(host.Focused, Is.SameAs(original));
+            Assert.That(hidden.Visible && hidden.Focused, Is.True);
+        }
+
+        [Test]
+        public void PassiveOverlayDoesNotReplayFocusOrVisibilityOfTheMenu()
+        {
+            var menu = new View();
+            var factory = new Factory { Next = menu };
+            using var host = new ScreenHost(factory);
+            host.OpenAsync(Guid.NewGuid(), ScreenLayer.Menu).GetAwaiter().GetResult();
+            int focus = menu.FocusChanges;
+            int visibility = menu.VisibilityChanges;
+            factory.Next = new View();
+            var overlay = host.OpenAsync(Guid.NewGuid(), ScreenLayer.Overlay, takesFocus: false).GetAwaiter().GetResult();
+            host.CloseAsync(overlay).GetAwaiter().GetResult();
+            Assert.That(menu.FocusChanges, Is.EqualTo(focus));
+            Assert.That(menu.VisibilityChanges, Is.EqualTo(visibility));
+        }
+
         private sealed class View : IScreenView
         {
             internal bool Visible,
                 Focused,
                 FailPrepare;
-            internal int Disposed;
+            internal int Disposed, VisibilityChanges, FocusChanges;
             internal UniTask? Pending;
 
             public UniTask PrepareAsync(CancellationToken token) =>
@@ -25,11 +59,13 @@ namespace Threadforge.Threadlink.Tests
 
             public void SetVisible(bool visible)
             {
+                VisibilityChanges++;
                 Visible = visible;
             }
 
             public void SetFocused(bool focused)
             {
+                FocusChanges++;
                 Focused = focused;
             }
 

@@ -18,6 +18,33 @@ namespace Threadforge.Threadlink.Tests
             public Ping(string from) => From = from;
         }
 
+        [Test]
+        public void EndingCallbackCannotStartASecondShutdown()
+        {
+            var runtime = Threadlink.DeployIsolated(typeof(Iris));
+            int calls = 0;
+            Iris.Subscribe<SessionEnding>(_ =>
+            {
+                if (++calls == 1)
+                    runtime.Dispose();
+            });
+            runtime.Dispose();
+            Assert.That(calls, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void DisposingOuterSessionOutOfOrderCannotResurrectAClosedCore()
+        {
+            using var outer = Threadlink.DeployIsolated();
+            using (var inner = Threadlink.DeployIsolated())
+            {
+                Assert.Throws<InvalidOperationException>(outer.Dispose);
+                Assert.That(Threadlink.Current, Is.SameAs(inner));
+            }
+            Assert.That(Threadlink.Current, Is.SameAs(outer));
+            Assert.That(Threadlink.IsDeployed, Is.True);
+        }
+
         [ManualRegistration]
         public sealed class Clock : ThreadlinkSubsystem<Clock>
         {

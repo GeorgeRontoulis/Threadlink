@@ -46,7 +46,7 @@ namespace Threadforge.Threadlink
     public sealed class AutosaveSchedule
     {
         private readonly TimeSpan interval;
-        private TimeSpan next,
+        private TimeSpan lastAttempt,
             last;
         private bool running;
         public bool IsPaused { get; set; }
@@ -57,7 +57,6 @@ namespace Threadforge.Threadlink
             if (interval <= TimeSpan.Zero)
                 throw new ArgumentOutOfRangeException(nameof(interval));
             this.interval = interval;
-            next = interval;
         }
 
         /// <summary>Runs at most one due save. The game callback owns snapshot capture and the returned commit outcome.</summary>
@@ -71,13 +70,13 @@ namespace Threadforge.Threadlink
             if (elapsed < last)
                 throw new ArgumentException("Autosave time must be monotonic.");
             last = elapsed;
-            if (IsPaused || running || !consistencyBoundaryReady || elapsed < next)
+            if (IsPaused || running || !consistencyBoundaryReady || elapsed - lastAttempt < interval)
                 return false;
             if (save == null)
                 throw new ArgumentNullException(nameof(save));
             token.ThrowIfCancellationRequested();
             running = true;
-            next = elapsed + interval;
+            lastAttempt = elapsed;
             try
             {
                 await save(token);

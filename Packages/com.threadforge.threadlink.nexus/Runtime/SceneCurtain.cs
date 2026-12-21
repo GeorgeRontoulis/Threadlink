@@ -34,9 +34,9 @@ namespace Threadforge.Threadlink
         /// <summary>A fade to <paramref name="color"/> over <paramref name="closeSeconds"/>, and back over <paramref name="openSeconds"/>.</summary>
         public FadeCurtain(float closeSeconds, float openSeconds, Color color)
         {
-            if (closeSeconds < 0f || float.IsNaN(closeSeconds))
+            if (closeSeconds < 0f || !float.IsFinite(closeSeconds))
                 throw new ArgumentOutOfRangeException(nameof(closeSeconds));
-            if (openSeconds < 0f || float.IsNaN(openSeconds))
+            if (openSeconds < 0f || !float.IsFinite(openSeconds))
                 throw new ArgumentOutOfRangeException(nameof(openSeconds));
             this.closeSeconds = closeSeconds;
             this.openSeconds = openSeconds;
@@ -73,6 +73,7 @@ namespace Threadforge.Threadlink
         // A newer fade takes over from an older one; the older one returns without touching the coverage.
         private async UniTask FadeAsync(float target, float seconds, CancellationToken token)
         {
+            token.ThrowIfCancellationRequested();
             int fade = ++version;
             var current = View();
             float start = current.Coverage;

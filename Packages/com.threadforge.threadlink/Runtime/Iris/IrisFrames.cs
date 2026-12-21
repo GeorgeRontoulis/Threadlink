@@ -94,21 +94,19 @@ namespace Threadforge.Threadlink
 
         private static void DriveUpdate()
         {
-            if (!Iris.TryGetSingleton(out var iris))
-                return;
-            iris.Bus.DrainPosted();
-            iris.Bus.PublishIsolated(new UpdateFrame(Time.deltaTime));
+            if (Iris.TryGetSingleton(out var iris) && !Iris.FramesAreExternal)
+                iris.DriveUpdate(Time.deltaTime);
         }
 
         private static void DriveFixed()
         {
-            if (Iris.TryGetSingleton(out var iris))
+            if (Iris.TryGetSingleton(out var iris) && !Iris.FramesAreExternal)
                 iris.Bus.PublishIsolated(new FixedFrame(Time.fixedDeltaTime));
         }
 
         private static void DriveLate()
         {
-            if (Iris.TryGetSingleton(out var iris))
+            if (Iris.TryGetSingleton(out var iris) && !Iris.FramesAreExternal)
                 iris.Bus.PublishIsolated(new LateFrame(Time.deltaTime));
         }
 

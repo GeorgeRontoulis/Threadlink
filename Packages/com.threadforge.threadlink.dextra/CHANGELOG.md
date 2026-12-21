@@ -2,6 +2,18 @@
 
 All notable changes to this package are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.6.0]
+
+### Added
+
+- `player.Claim(map)` enables one map at priority zero while the claim lives. Higher blocking claims suspend it.
+
+### Fixed
+
+- Path-only action IDs resolve independently. Device assignment respects existing InputUsers. Invalid reassignment preserves an active rebind, and rejected binding edits no longer announce changes.
+- Hidden menus and modals cannot take focus. Passive overlays no longer replay focus and visibility events. UI Toolkit falls back to the document root when the previous selection is gone.
+- The uGUI EventSystem binds custom actions by name on an independent copy. Setup reads the installed Input System template from its resolved package path.
+
 ## [5.5.0]
 
 No changes; released with the framework's shared version.

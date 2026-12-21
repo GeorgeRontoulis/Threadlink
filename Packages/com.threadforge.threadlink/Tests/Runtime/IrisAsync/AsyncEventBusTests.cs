@@ -11,6 +11,53 @@ namespace Threadforge.Threadlink.Tests
 
     public sealed class AsyncEventBusTests
     {
+        [Test]
+        public void ConcurrentPublishDefersAdditionsAndSkipsRemovedListeners()
+        {
+            using var bus = new AsyncEventBus();
+            AsyncSubscription removed = default;
+            int calls = 0;
+            bus.Subscribe<int>((value, token) =>
+            {
+                removed.Dispose();
+                bus.Subscribe<int>((_, __) =>
+                {
+                    calls++;
+                    return UniTask.CompletedTask;
+                });
+                return UniTask.CompletedTask;
+            });
+            removed = bus.Subscribe<int>((_, __) => throw new Exception("removed"));
+            bus.PublishConcurrentAsync(1).GetAwaiter().GetResult();
+            Assert.That(calls, Is.Zero);
+            bus.PublishConcurrentAsync(2).GetAwaiter().GetResult();
+            Assert.That(calls, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ConcurrentCancellationWaitsForStartedWorkAndSkipsTheRest()
+        {
+            using var bus = new AsyncEventBus();
+            using var source = new CancellationTokenSource();
+            var gate = new UniTaskCompletionSource();
+            bool called = false;
+            bus.Subscribe<int>((_, __) =>
+            {
+                source.Cancel();
+                return gate.Task;
+            });
+            bus.Subscribe<int>((_, __) =>
+            {
+                called = true;
+                return UniTask.CompletedTask;
+            });
+            var task = bus.PublishConcurrentAsync(1, source.Token);
+            Assert.That(task.Status.IsCompleted(), Is.False);
+            gate.TrySetResult();
+            Assert.Catch<OperationCanceledException>(() => task.GetAwaiter().GetResult());
+            Assert.That(called, Is.False);
+        }
+
         private struct Saved
         {
             public int Slot;

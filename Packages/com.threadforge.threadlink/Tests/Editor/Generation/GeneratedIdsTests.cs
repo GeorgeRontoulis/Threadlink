@@ -7,6 +7,27 @@ namespace Threadforge.Threadlink.Editor.Tests
     {
         private const string Folder = "Temp/ThreadlinkGeneratedIdsTests";
 
+        [Test]
+        public void LineBreaksStayInsideGeneratedLiteralsAndDocumentation()
+        {
+            Assert.That(GeneratedIds.Quote("a\r\nb\u2028c"), Is.EqualTo("\"a\\r\\nb\\u2028c\""));
+            GeneratedIds.WriteTo(Folder, "TestIds", "Two\nlines", new[] { Member("One", "a") });
+            StringAssert.DoesNotContain("\nlines", File.ReadAllText(Folder + "/TestIds.cs"));
+        }
+
+        [Test]
+        public void CollidingNamesNeverOverwriteValidOutput()
+        {
+            GeneratedIds.WriteTo(Folder, "TestIds", "Test.", new[] { Member("Jump", "a") });
+            string path = Folder + "/TestIds.cs";
+            string source = File.ReadAllText(path);
+            string ledger = File.ReadAllText(path + ".ids.json");
+            Assert.Throws<System.InvalidOperationException>(() =>
+                GeneratedIds.WriteTo(Folder, "TestIds", "Test.", new[] { Member("A-B", "a"), Member("A B", "b") }));
+            Assert.That(File.ReadAllText(path), Is.EqualTo(source));
+            Assert.That(File.ReadAllText(path + ".ids.json"), Is.EqualTo(ledger));
+        }
+
         [SetUp]
         public void Clean()
         {

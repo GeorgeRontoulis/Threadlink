@@ -12,6 +12,7 @@ Vector2 move = player.Read(GameInput.Gameplay.Move);       // InputId<Vector2>: 
 if (player.WasPressed(GameInput.Gameplay.Jump)) Jump();
 jumpPrompt.text = player.Prompt(GameInput.Gameplay.Jump);  // follows the last used device
 
+using var gameplay = player.Claim(GameInput.Maps.Gameplay); // priority 0, suspended by blocking screens
 using (player.Claim(200, true, GameInput.Maps.UI)) { }     // a blocking interface claim
 var conflicts = await player.RebindAsync(GameInput.Gameplay.Jump);
 
@@ -22,6 +23,7 @@ Dextra.RemovePlayer(second);
 | API | Behavior |
 | --- | --- |
 | `player.Action(id)`, `WasPressed`, `WasReleased`, `IsPressed`, `Read(InputId<T>)` | Action queries by `InputId`. `Read` returns the action's value type. |
+| `player.Claim(map)` | Keeps one map active at priority zero until disposal. |
 | `player.Claim(priority, blocksLower, maps)` | Enables `InputMapId` maps by priority while the returned claim lives; a blocking claim suspends lower maps. |
 | `player.RebindAsync(id, binding = 0)`, `GetConflicts(id, binding = 0)` | Interactive rebinding on the player's own devices; returns conflicts. |
 | `player.ResetBindings()`, `ExportBindings()`, `ImportBindings(json)` | Binding overrides. |
@@ -60,7 +62,7 @@ pause.Root.Q<Button>("resume").clicked += () => Dextra.Screens.CloseAsync(pause)
 var map = await Dextra.Screens.OpenAsync(ContentPrefabs.Screens.Map, ScreenLayer.Overlay);   // a mapped prefab
 ```
 
-A screen prepares before it shows, takes focus, and by default blocks gameplay input by claiming the interface map above gameplay. Closing it restores focus and input to what was below. Layers are `Hud`, `Overlay`, `Menu` and `Modal`. Prefab screens carry a `ToolkitScreen` or, with uGUI installed, a `UGuiScreen`. `ScreenHandle.Root` is the root element of a UI Toolkit screen; `ScreenHandle.GameObject` its GameObject. `Dextra.Screens.DefaultPanel` overrides the configured panel settings at runtime.
+A screen prepares before it shows, takes focus, and by default blocks gameplay input by claiming the interface map above gameplay. Only the most recent menu and the most recent modal are visible within their layers. Hidden screens cannot hold focus. Closing a screen restores focus and input to what was below. Layers are `Hud`, `Overlay`, `Menu` and `Modal`. Prefab screens carry a `ToolkitScreen` or, with uGUI installed, a `UGuiScreen`. `ScreenHandle.Root` is the root element of a UI Toolkit screen; `ScreenHandle.GameObject` its GameObject. `Dextra.Screens.DefaultPanel` overrides the configured panel settings at runtime.
 
 ### Back
 
@@ -82,7 +84,7 @@ With uGUI installed (`com.unity.ugui`), Dextra provides the session's one `Event
 | Setting | Effect |
 | --- | --- |
 | **Provide Event System** | On by default. Off: scenes bring their own EventSystem, as without Dextra. |
-| **UI Actions** | The actions the UI module reads: a map with `Point`, `Click`, `Navigate`, `Submit`, `Cancel` and the other UI actions, matched by name. The module reads a copy, so enabling them never touches the asset or a player's actions. Empty: the Input System's default UI actions. |
+| **UI Actions** | The actions the UI module reads: a map with `Point`, `Click`, `Navigate`, `Submit`, `Cancel` and the other UI actions, matched by name. The module uses a copy of the configured interface map, then looks for `UI` or the only map in a single-map asset. Missing actions stay unbound. An empty setting uses the Input System defaults. |
 
 `DextraEventSystem.Current` is the EventSystem (also `EventSystem.current`) and `DextraEventSystem.Module` its `InputSystemUIInputModule`. UI Toolkit screens work with or without it.
 

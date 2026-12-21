@@ -14,7 +14,7 @@ namespace Threadforge.Threadlink
         private sealed class ClaimToken : IDisposable
         {
             internal PlayerInputContext Owner;
-            internal string[] Maps;
+            internal InputActionMap[] Maps;
             internal int Priority;
             internal bool BlocksLower;
 
@@ -164,7 +164,6 @@ namespace Threadforge.Threadlink
         public void ReassignDevices(params InputDevice[] devices)
         {
             CheckOpen();
-            CancelRebind();
             if (devices == null)
                 throw new ArgumentNullException(nameof(devices));
             foreach (var device in devices)
@@ -175,6 +174,8 @@ namespace Threadforge.Threadlink
                 if (previous.HasValue && previous.Value.id != user.id && !(lent.TryGetValue(device, out var borrower) && borrower.user.id == previous.Value.id))
                     throw new InvalidOperationException("Device belongs to another player.");
             }
+            CancelRebind();
+            CheckOpen();
             foreach (var device in devices)
                 if (lent.TryGetValue(device, out var borrower) && borrower != this)
                     borrower.Return(device);
@@ -185,6 +186,9 @@ namespace Threadforge.Threadlink
             LastDevice = devices.Length > 0 ? devices[0] : null;
         }
 
+        /// <summary>Enables one gameplay map at priority zero until the claim is disposed. Blocking screens can suspend it.</summary>
+        public IDisposable Claim(InputMapId map) => Claim(0, false, map);
+
         /// <summary>
         /// Enables <paramref name="maps"/> while the returned claim lives. The highest blocking priority suppresses only
         /// lower-priority claims; disposing a claim restores what it covered.
@@ -194,10 +198,10 @@ namespace Threadforge.Threadlink
             CheckOpen();
             if (maps == null)
                 throw new ArgumentNullException(nameof(maps));
-            var names = new string[maps.Length];
+            var resolved = new InputActionMap[maps.Length];
             for (int i = 0; i < maps.Length; i++)
-                names[i] = (maps[i].Find(Actions) ?? throw new ArgumentException("This player's actions have no map " + maps[i] + ".", nameof(maps))).name;
-            return ClaimByName(priority, blocksLower, names);
+                resolved[i] = maps[i].Find(Actions) ?? throw new ArgumentException("This player's actions have no map " + maps[i] + ".", nameof(maps));
+            return AddClaim(priority, blocksLower, resolved);
         }
 
         internal IDisposable ClaimByName(int priority, bool blocksLower, params string[] maps)
@@ -205,14 +209,20 @@ namespace Threadforge.Threadlink
             CheckOpen();
             if (maps == null)
                 throw new ArgumentNullException(nameof(maps));
-            foreach (var map in maps)
-                Actions.FindActionMap(map, true);
+            var resolved = new InputActionMap[maps.Length];
+            for (int i = 0; i < maps.Length; i++)
+                resolved[i] = Actions.FindActionMap(maps[i], true);
+            return AddClaim(priority, blocksLower, resolved);
+        }
+
+        private IDisposable AddClaim(int priority, bool blocksLower, InputActionMap[] maps)
+        {
             var claim = new ClaimToken
             {
                 Owner = this,
                 Priority = priority,
                 BlocksLower = blocksLower,
-                Maps = (string[])maps.Clone(),
+                Maps = maps,
             };
             claims.Add(claim);
             Refresh();
@@ -227,14 +237,16 @@ namespace Threadforge.Threadlink
             foreach (var claim in claims)
                 if (claim.BlocksLower)
                     threshold = Math.Max(threshold, claim.Priority);
-            var enabled = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var claim in claims)
-                if (claim.Priority >= threshold)
-                    foreach (var map in claim.Maps)
-                        enabled.Add(map);
             foreach (var map in Actions.actionMaps)
             {
-                if (enabled.Contains(map.name))
+                bool enabled = false;
+                foreach (var claim in claims)
+                    if (claim.Priority >= threshold && Array.IndexOf(claim.Maps, map) >= 0)
+                    {
+                        enabled = true;
+                        break;
+                    }
+                if (enabled)
                     map.Enable();
                 else
                     map.Disable();
@@ -327,8 +339,7 @@ namespace Threadforge.Threadlink
         public void ImportBindings(string json)
         {
             CheckOpen();
-            if (rebinding != null)
-                throw new InvalidOperationException("Finish rebinding first.");
+            EnsureNotRebinding();
             var previous = ExportBindings();
             try
             {
@@ -348,23 +359,17 @@ namespace Threadforge.Threadlink
         /// <summary>Resets overrides to authored defaults.</summary>
         public void ResetBindings()
         {
-            try
-            {
-                ResetCore();
-            }
-            finally
-            {
-                BindingsChanged?.Invoke(this);
-            }
-        }
-
-        private void ResetCore()
-        {
             CheckOpen();
-            if (rebinding != null)
-                throw new InvalidOperationException("Finish rebinding first.");
+            EnsureNotRebinding();
             Actions.RemoveAllBindingOverrides();
             Refresh();
+            BindingsChanged?.Invoke(this);
+        }
+
+        private void EnsureNotRebinding()
+        {
+            if (rebinding != null)
+                throw new InvalidOperationException("Finish rebinding first.");
         }
 
         /// <summary>Reports bindings of other actions that use the same control as this binding.</summary>
@@ -401,18 +406,14 @@ namespace Threadforge.Threadlink
         /// <summary>Explicit conflict resolution by clearing another binding. No overrides are silently reassigned.</summary>
         public void ClearConflictingBinding(Guid binding)
         {
-            ClearCore(binding);
-            BindingsChanged?.Invoke(this);
-        }
-
-        private void ClearCore(Guid binding)
-        {
             CheckOpen();
+            EnsureNotRebinding();
             foreach (var action in Actions)
                 for (int i = 0; i < action.bindings.Count; i++)
                     if (action.bindings[i].id == binding)
                     {
                         action.ApplyBindingOverride(i, string.Empty);
+                        BindingsChanged?.Invoke(this);
                         return;
                     }
             throw new ArgumentException("Binding identity is not owned by this player.");
@@ -444,6 +445,8 @@ namespace Threadforge.Threadlink
         public InputAction Action(InputId action)
         {
             CheckOpen();
+            if (action.Value == Guid.Empty)
+                return action.Find(Actions) ?? throw new ArgumentException("Missing action path: " + action, nameof(action));
             if (byId == null)
             {
                 byId = new Dictionary<Guid, InputAction>();

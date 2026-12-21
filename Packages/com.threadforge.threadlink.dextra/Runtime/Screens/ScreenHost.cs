@@ -129,6 +129,7 @@ namespace Threadforge.Threadlink
         public UnityEngine.UIElements.VisualElement Root =>
             GameObject != null && GameObject.TryGetComponent<UnityEngine.UIElements.UIDocument>(out var document) ? document.rootVisualElement : null;
         internal bool Focus;
+        internal bool? HasFocus, IsVisible;
 
         /// <summary>Definition identity.</summary>
         public Guid Definition { get; internal set; }
@@ -317,8 +318,17 @@ namespace Threadforge.Threadlink
                 }
                 try
                 {
-                    handle.View.SetFocused(false);
-                    handle.View.SetVisible(false);
+                    if (handle.HasFocus == true)
+                        handle.View.SetFocused(false);
+                }
+                catch (Exception error)
+                {
+                    errors.Add(error);
+                }
+                try
+                {
+                    if (handle.IsVisible == true)
+                        handle.View.SetVisible(false);
                 }
                 catch (Exception error)
                 {
@@ -360,36 +370,57 @@ namespace Threadforge.Threadlink
             }
         }
 
-        /// <summary>The screen with input focus: the last opened focus-taking screen on the highest layer, or null.</summary>
-        internal ScreenHandle Focused
+        /// <summary>The highest visible focus-taking screen, with the newest first within each layer.</summary>
+        internal ScreenHandle Focused => FindPresentation(out _, out _);
+
+        private ScreenHandle FindPresentation(out ScreenHandle menu, out ScreenHandle modal)
         {
-            get
+            menu = modal = null;
+            ScreenHandle focused = null;
+            for (int i = screens.Count - 1; i >= 0; i--)
             {
-                ScreenHandle focused = null;
-                foreach (var screen in screens)
-                    if (screen.Focus && (focused == null || screen.Layer >= focused.Layer))
-                        focused = screen;
-                return focused;
+                var screen = screens[i];
+                if (screen.Layer == ScreenLayer.Menu)
+                {
+                    if (menu != null)
+                        continue;
+                    menu = screen;
+                }
+                else if (screen.Layer == ScreenLayer.Modal)
+                {
+                    if (modal != null)
+                        continue;
+                    modal = screen;
+                }
+                if (screen.Focus && (focused == null || screen.Layer > focused.Layer))
+                    focused = screen;
             }
+            return focused;
         }
 
         private void RefreshPresentation()
         {
-            var focused = Focused;
+            var focused = FindPresentation(out var menu, out var modal);
             foreach (var screen in screens)
             {
-                bool visible = true;
-                if (screen.Layer == ScreenLayer.Menu || screen.Layer == ScreenLayer.Modal)
-                    for (int i = screens.IndexOf(screen) + 1; i < screens.Count; i++)
-                        if (screens[i].Layer == screen.Layer)
-                        {
-                            visible = false;
-                            break;
-                        }
-                screen.View.SetFocused(false);
-                screen.View.SetVisible(visible);
+                bool visible = screen.Layer == ScreenLayer.Menu ? screen == menu
+                    : screen.Layer != ScreenLayer.Modal || screen == modal;
+                if (screen.HasFocus != false && screen != focused)
+                {
+                    screen.View.SetFocused(false);
+                    screen.HasFocus = false;
+                }
+                if (screen.IsVisible != visible)
+                {
+                    screen.View.SetVisible(visible);
+                    screen.IsVisible = visible;
+                }
             }
-            focused?.View.SetFocused(true);
+            if (focused != null && focused.HasFocus != true)
+            {
+                focused.View.SetFocused(true);
+                focused.HasFocus = true;
+            }
         }
 
         /// <summary>Cancels pending work and immediately cleans committed views/claims. Late factory results are cleaned on return.</summary>

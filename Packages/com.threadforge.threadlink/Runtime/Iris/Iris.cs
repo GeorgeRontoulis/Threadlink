@@ -41,8 +41,14 @@ namespace Threadforge.Threadlink
         {
             if (ownsFrames && IrisFrames.Installed)
                 IrisFrames.Uninstall();
-            awaited?.Dispose();
-            bus?.Dispose();
+            try
+            {
+                awaited?.Dispose();
+            }
+            finally
+            {
+                bus?.Dispose();
+            }
         }
 
         /// <inheritdoc />
@@ -150,8 +156,14 @@ namespace Threadforge.Threadlink
         public static void RunUpdate(float deltaTime)
         {
             var iris = External();
-            iris.bus.DrainPosted();
-            iris.bus.PublishIsolated(new UpdateFrame(deltaTime));
+            iris.DriveUpdate(deltaTime);
+        }
+
+        internal void DriveUpdate(float deltaTime)
+        {
+            bus.DrainPosted();
+            if (ReferenceEquals(Linked, this) && State == SubsystemState.Ready)
+                bus.PublishIsolated(new UpdateFrame(deltaTime));
         }
 
         /// <summary>Publishes a <see cref="FixedFrame"/>. Only while frames are external.</summary>

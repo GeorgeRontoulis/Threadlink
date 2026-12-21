@@ -4,11 +4,40 @@ namespace Threadforge.Threadlink.Tests
     using NUnit.Framework;
     using UnityEngine;
     using UnityEngine.EventSystems;
+    using UnityEngine.InputSystem;
     using UnityEngine.InputSystem.UI;
     using UnityEngine.TestTools;
 
     public sealed class DextraEventSystemTests
     {
+        [Test]
+        public void CustomActionsBindByNameOnAnIndependentCopy()
+        {
+            var settings = DextraSettings.Current;
+            var previous = settings.UIActions;
+            var asset = ScriptableObject.CreateInstance<InputActionAsset>();
+            try
+            {
+                var map = asset.AddActionMap("CustomUI");
+                var point = map.AddAction("Point", InputActionType.PassThrough, "<Mouse>/position");
+                var submit = map.AddAction("Submit", InputActionType.Button, "<Keyboard>/enter");
+                settings.UIActions = asset;
+                using var runtime = Threadlink.DeployIsolated(typeof(Iris), typeof(DextraEventSystem));
+                var module = DextraEventSystem.Module;
+                Assert.That(module.actionsAsset, Is.Not.SameAs(asset));
+                Assert.That(module.point.action.id, Is.EqualTo(point.id));
+                Assert.That(module.submit.action.id, Is.EqualTo(submit.id));
+                Assert.That(module.submit.action.enabled, Is.True);
+                Assert.That(module.cancel, Is.Null);
+                Assert.That(map.enabled, Is.False);
+            }
+            finally
+            {
+                settings.UIActions = previous;
+                Object.DestroyImmediate(asset);
+            }
+        }
+
         // Dextra's own EventSystem is DontSave, which FindObjectsByType never returns: this counts every other one.
         private static int OtherEnabledEventSystems()
         {

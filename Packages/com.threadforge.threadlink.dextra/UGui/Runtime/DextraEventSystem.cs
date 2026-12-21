@@ -19,6 +19,7 @@ namespace Threadforge.Threadlink
         private EventSystem events;
         private InputSystemUIInputModule module;
         private InputActionAsset actions;
+        private readonly List<InputActionReference> references = new List<InputActionReference>();
         private readonly List<Behaviour> disabled = new List<Behaviour>();
         private UnityAction<Scene, LoadSceneMode> sceneLoaded;
 
@@ -47,7 +48,30 @@ namespace Threadforge.Threadlink
             {
                 // A copy, so enabling the UI actions never touches the project's asset or a player's actions.
                 actions = Object.Instantiate(settings.UIActions);
-                module.actionsAsset = actions;
+                // Setting actionsAsset only remaps existing references. A new inactive module has none.
+                var mapName = settings.MapName(actions, settings.InterfaceMap);
+                var map = actions.FindActionMap(mapName ?? "UI");
+                if (map == null && actions.actionMaps.Count == 1)
+                    map = actions.actionMaps[0];
+                if (map != null)
+                {
+                    module.actionsAsset = actions;
+                    module.point = Bind(map, "Point");
+                    module.move = Bind(map, "Navigate");
+                    module.submit = Bind(map, "Submit");
+                    module.cancel = Bind(map, "Cancel");
+                    module.leftClick = Bind(map, "Click");
+                    module.rightClick = Bind(map, "RightClick");
+                    module.middleClick = Bind(map, "MiddleClick");
+                    module.scrollWheel = Bind(map, "ScrollWheel");
+                    module.trackedDevicePosition = Bind(map, "TrackedDevicePosition");
+                    module.trackedDeviceOrientation = Bind(map, "TrackedDeviceOrientation");
+                }
+                if (references.Count == 0)
+                {
+                    Debug.LogWarning("Dextra found no UI actions in the selected asset. Using Input System defaults.", settings.UIActions);
+                    module.AssignDefaultActions();
+                }
             }
             else
                 module.AssignDefaultActions();
@@ -56,6 +80,16 @@ namespace Threadforge.Threadlink
             EventSystem.current = events;
             sceneLoaded = OnSceneLoaded;
             SceneManager.sceneLoaded += sceneLoaded;
+        }
+
+        private InputActionReference Bind(InputActionMap map, string name)
+        {
+            var action = map.FindAction(name);
+            if (action == null)
+                return null;
+            var reference = InputActionReference.Create(action);
+            references.Add(reference);
+            return reference;
         }
 
         // Scenes loaded before boot get their EventSystems checked too.
@@ -68,11 +102,16 @@ namespace Threadforge.Threadlink
             if (sceneLoaded != null)
                 SceneManager.sceneLoaded -= sceneLoaded;
             sceneLoaded = null;
+            if (host != null)
+                host.SetActive(false);
             foreach (var behaviour in disabled)
                 if (behaviour != null)
                     behaviour.enabled = true;
             disabled.Clear();
             Destroy(host);
+            foreach (var reference in references)
+                Destroy(reference);
+            references.Clear();
             Destroy(actions);
             host = null;
             actions = null;

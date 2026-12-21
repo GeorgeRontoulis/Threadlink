@@ -9,6 +9,7 @@ namespace Threadlink.Framework.Editor.Tests
     using UnityEditor;
     using UnityEditor.TestTools.TestRunner.Api;
     using UnityEngine;
+    using UnityEngine.InputSystem;
 
     /// <summary>Runs authoring, editor/reload, Mono runtime and IL2CPP validation with durable per-stage results.</summary>
     [InitializeOnLoad]
@@ -56,10 +57,37 @@ namespace Threadlink.Framework.Editor.Tests
         static FrameworkValidationPipeline()
         {
             TestRunnerApi.RegisterTestCallback(new Results());
+            if (Application.isBatchMode)
+                EditorApplication.playModeStateChanged += RouteTestInput;
             if (SessionState.GetInt(Key, -1) == StageCount - 1)
                 FrameworkPlayerValidation.Resume(CompletePlayerStage);
             if (SessionState.GetBool(Key + ".Cleanup", false))
                 EditorApplication.update += WaitForCleanup;
+        }
+
+        private static InputSettings originalInput;
+        private static InputSettings testInput;
+
+        // A batch Editor has no focused Game view. Route the suites' virtual devices to Play Mode
+        // without changing the project's input settings or bringing an Editor window to the front.
+        private static void RouteTestInput(PlayModeStateChange state)
+        {
+            if (state == PlayModeStateChange.EnteredPlayMode && SessionState.GetInt(Key, -1) == 1)
+            {
+                originalInput = InputSystem.settings;
+                testInput = UnityEngine.Object.Instantiate(originalInput);
+                testInput.hideFlags = HideFlags.HideAndDontSave;
+                testInput.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+                testInput.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+                InputSystem.settings = testInput;
+            }
+            else if (state == PlayModeStateChange.ExitingPlayMode && testInput != null)
+            {
+                if (InputSystem.settings == testInput)
+                    InputSystem.settings = originalInput;
+                UnityEngine.Object.DestroyImmediate(testInput);
+                originalInput = testInput = null;
+            }
         }
 
         private static void WaitForCleanup()

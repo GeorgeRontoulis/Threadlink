@@ -21,7 +21,7 @@ namespace Threadforge.Threadlink
         }
 
         private VisualElement root;
-        private Focusable previous;
+        private VisualElement previous;
 
         /// <summary>Prepares the authored document while keeping its root hidden.</summary>
         public virtual UniTask PrepareAsync(CancellationToken token)
@@ -54,13 +54,13 @@ namespace Threadforge.Threadlink
                 return;
             ScreenListeners.Focused(gameObject, focused);
             if (focused)
-                (previous ?? root).Focus();
+                (previous != null && root.Contains(previous) && previous.focusable && previous.enabledInHierarchy ? previous : root).Focus();
             else
             {
                 var element = root.focusController?.focusedElement;
                 if (element is VisualElement visual && (visual == root || root.Contains(visual)))
                 {
-                    previous = element;
+                    previous = visual;
                     element.Blur();
                 }
             }

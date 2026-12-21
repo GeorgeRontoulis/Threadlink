@@ -183,6 +183,8 @@ namespace Threadforge.Threadlink
 
         private PlayerInputContext Join(InputDevice[] devices, bool announce, InputActionAsset actions = null)
         {
+            if (devices == null)
+                throw new ArgumentNullException(nameof(devices));
             var settings = DextraSettings.Current;
             actions ??= settings.Actions;
             if (actions == null)
@@ -258,17 +260,12 @@ namespace Threadforge.Threadlink
             players[0].Lend(device);
         }
 
-        private InputDevice[] UnpairedDevices()
+        private static InputDevice[] UnpairedDevices()
         {
-            var taken = new HashSet<InputDevice>();
-            foreach (var player in players)
-                foreach (var user in UnityEngine.InputSystem.Users.InputUser.all)
-                    if (user.id == player.UserId)
-                        foreach (var device in user.pairedDevices)
-                            taken.Add(device);
+            // InputUser also tracks devices owned by other integrations.
             var free = new List<InputDevice>();
             foreach (var device in InputSystem.devices)
-                if (!taken.Contains(device))
+                if (!InputUser.FindUserPairedToDevice(device).HasValue)
                     free.Add(device);
             return free.ToArray();
         }

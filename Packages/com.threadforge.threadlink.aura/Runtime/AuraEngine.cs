@@ -79,8 +79,10 @@ namespace Threadforge.Threadlink
         {
             if (Engine == null)
                 return UniTask.CompletedTask;
-            if (gain < 0 || gain > 1 || seconds < 0)
+            if (!(gain >= 0 && gain <= 1))
                 throw new ArgumentOutOfRangeException(nameof(gain));
+            if (!float.IsFinite(seconds) || seconds < 0)
+                throw new ArgumentOutOfRangeException(nameof(seconds));
             var replaced = Fade;
             var fade = Fade = new UniTaskCompletionSource<bool>();
             FadeStart = Gain;
@@ -222,15 +224,15 @@ namespace Threadforge.Threadlink
             if (
                 string.IsNullOrWhiteSpace(category)
                 || voiceLimit < 1
+                || float.IsNaN(userVolume)
                 || userVolume < 0
                 || userVolume > 1
             )
                 throw new ArgumentException("Invalid audio category.");
             var settings = GetCategory(category);
             settings.Limit = voiceLimit;
-            settings.Volume = userVolume;
             settings.Muted = muted;
-            ApplyVolumes();
+            SetUserVolume(category, userVolume);
         }
 
         internal void SetVoiceLimit(string category, int limit)
@@ -261,8 +263,10 @@ namespace Threadforge.Threadlink
         /// <summary>Fades user category volume. A later category fade supersedes the previous one.</summary>
         public UniTask FadeCategoryAsync(string category, float volume, float seconds)
         {
-            if (volume < 0 || volume > 1 || seconds < 0)
+            if (!(volume >= 0 && volume <= 1))
                 throw new ArgumentOutOfRangeException(nameof(volume));
+            if (!float.IsFinite(seconds) || seconds < 0)
+                throw new ArgumentOutOfRangeException(nameof(seconds));
             var settings = GetCategory(category);
             var replaced = settings.Fade;
             if (active.Count == 0 || seconds == 0)

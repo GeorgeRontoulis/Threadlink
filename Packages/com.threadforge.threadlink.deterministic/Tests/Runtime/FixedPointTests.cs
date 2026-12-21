@@ -6,6 +6,15 @@ namespace Threadforge.Threadlink.Tests
 
     public class FixedPointTests
     {
+        [Test]
+        public void FullRangeInterpolationAndMovementKeepTheWholeDistance()
+        {
+            Assert.That(FP.InverseLerp(FP.MinValue, FP.MaxValue, FP.Zero), Is.EqualTo(FP.Half));
+            Assert.That(FP.InverseLerp(FP.MaxValue, FP.MinValue, FP.Zero), Is.EqualTo(FP.Half));
+            Assert.That(FP.MoveTowards(FP.MinValue, FP.MaxValue, FP.MaxValue), Is.EqualTo(FP.FromRaw(-1)));
+            Assert.That(FP.MoveTowards(FP.MaxValue, FP.MinValue, FP.MaxValue), Is.EqualTo(FP.Zero));
+        }
+
         private static long Clamp(BigInteger value) =>
             value > long.MaxValue ? long.MaxValue
             : value < long.MinValue ? long.MinValue
