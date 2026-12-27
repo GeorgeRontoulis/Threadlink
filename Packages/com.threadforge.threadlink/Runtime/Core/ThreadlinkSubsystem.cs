@@ -56,6 +56,7 @@ namespace Threadforge.Threadlink
     /// </remarks>
     public abstract class ThreadlinkSubsystem : IMonitorable
     {
+        private List<IDisposable> retained;
         internal Threadlink core;
         internal readonly List<Type> dependencies = new List<Type>();
 
@@ -103,6 +104,44 @@ namespace Threadforge.Threadlink
 
         /// <summary>Describes this subsystem to the Runtime monitor. Defaults to its state.</summary>
         public virtual void Report(MonitorReport report) => report.Summary(State == SubsystemState.Ready ? "Ready" : State.ToString(), State == SubsystemState.Failed);
+
+        /// <summary>
+        /// Ties a subscription or disposable to this subsystem. Returns the same resource for use by the caller.
+        /// Retained resources are disposed in reverse order when deinitialization finishes or startup fails.
+        /// </summary>
+        /// <remarks>
+        /// Use during boot or initialization for session-long connections. Dispose shorter-lived resources
+        /// explicitly instead. Each registration transfers ownership once. Struct tokens box once here.
+        /// </remarks>
+        protected T Retain<T>(T resource) where T : IDisposable
+        {
+            if (resource is null)
+                throw new ArgumentNullException(nameof(resource));
+            if (State != SubsystemState.Booting && State != SubsystemState.Initializing)
+                throw new InvalidOperationException("Retain resources only during subsystem boot or initialization.");
+            (retained ??= new List<IDisposable>()).Add(resource);
+            return resource;
+        }
+
+        internal void ReleaseRetained()
+        {
+            var resources = retained;
+            retained = null;
+            if (resources == null)
+                return;
+            for (int i = resources.Count - 1; i >= 0; i--)
+            {
+                try
+                {
+                    resources[i].Dispose();
+                }
+                catch (Exception error)
+                {
+                    UnityEngine.Debug.LogException(new InvalidOperationException(
+                        "Threadlink: " + Name + " failed to release a retained resource.", error));
+                }
+            }
+        }
 
         internal void RunBoot() => OnSubsystemBoot();
 

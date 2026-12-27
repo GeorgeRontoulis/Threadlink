@@ -53,6 +53,8 @@ namespace Threadforge.Threadlink
         private Threadlink(Threadlink previous, bool isolated)
         {
             previous?.CheckOpen();
+            if (previous != null && !previous.IsSettled)
+                throw new InvalidOperationException("Cannot replace a session while starting a subsystem.");
             this.previous = previous;
             this.isolated = isolated;
         }
@@ -110,6 +112,8 @@ namespace Threadforge.Threadlink
         public static void Register<T>()
             where T : ThreadlinkSubsystem<T>, new()
         {
+            if (current != null && current.ending)
+                throw new ObjectDisposedException(nameof(Threadlink), "Cannot register during session shutdown.");
             ThreadlinkSubsystem<T>.UseFactory(static () => new T());
             if (current != null && current.deployed && !current.disposed)
             {
@@ -128,6 +132,10 @@ namespace Threadforge.Threadlink
             where T : ThreadlinkSubsystem<T>, new()
         {
             CheckOpen();
+            if (!ReferenceEquals(current, this))
+                throw new InvalidOperationException("Add subsystems only to the current session.");
+            if (booting != null)
+                throw new BootPhaseException(booting.Name + " called Add during boot. Add subsystems outside boot.");
             ThreadlinkSubsystem<T>.UseFactory(static () => new T());
             if (subsystems.TryGetValue(typeof(T), out var existing))
             {
@@ -260,6 +268,10 @@ namespace Threadforge.Threadlink
                 catch (Exception error)
                 {
                     Debug.LogException(new InvalidOperationException("Threadlink: " + subsystem.Name + " failed to deinitialize.", error));
+                }
+                finally
+                {
+                    subsystem.ReleaseRetained();
                 }
             }
             for (int i = booted.Count - 1; i >= 0; i--)
@@ -504,6 +516,7 @@ namespace Threadforge.Threadlink
         {
             subsystem.State = SubsystemState.Failed;
             subsystem.Error = error;
+            subsystem.ReleaseRetained();
             if (error is SubsystemUnavailableException || error is BootPhaseException)
                 Debug.LogError("Threadlink: " + subsystem.Name + " failed to " + phase + ". " + error.Message);
             else

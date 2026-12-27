@@ -1,9 +1,9 @@
 {
   "name": "com.threadforge.threadlink",
-  "version": "5.6.0",
+  "version": "5.7.0",
   "displayName": "Threadlink",
   "description": "The Threadlink core: the subsystem runtime that deploys before the first scene, Iris events, Chronos game time, content loading by generated ID through Addressables, Vault data (designer-built Vaults with Authored and Runtime fields, and typed definitions), generated IDs, engineering settings, memory toolkits, project setup and the Editor Workspace with the Runtime monitor, Vault, Code Generation and Content pages.",
-  "unity": "6000.6",
+  "unity": "6000.7",
   "author": {
     "name": "Threadforge",
     "url": "https://github.com/GeorgeRontoulis/Threadlink"
@@ -23,8 +23,8 @@
   "licensesUrl": "https://github.com/GeorgeRontoulis/Threadlink/blob/main/Packages/com.threadforge.threadlink/LICENSE.md",
   "dependencies": {
     "com.cysharp.unitask": "2.5.11",
-    "com.unity.addressables": "2.11.2",
-    "com.unity.collections": "6.6.0",
+    "com.unity.addressables": "4.2.0",
+    "com.unity.collections": "6.7.0",
     "com.unity.modules.animation": "1.0.0",
     "com.unity.modules.uielements": "1.0.0"
   }

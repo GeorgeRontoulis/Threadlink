@@ -10,7 +10,14 @@ namespace Threadforge.Threadlink
         /// <summary>Seconds since the previous frame (<see cref="Time.deltaTime"/>).</summary>
         public readonly float DeltaTime;
 
-        internal UpdateFrame(float deltaTime) => DeltaTime = deltaTime;
+        /// <summary>Real seconds supplied by the frame driver, independent of the game's time scale.</summary>
+        public readonly float UnscaledDeltaTime;
+
+        internal UpdateFrame(float deltaTime, float unscaledDeltaTime)
+        {
+            DeltaTime = deltaTime;
+            UnscaledDeltaTime = unscaledDeltaTime;
+        }
     }
 
     /// <summary>Published on Iris every FixedUpdate, after MonoBehaviour FixedUpdate.</summary>
@@ -95,7 +102,7 @@ namespace Threadforge.Threadlink
         private static void DriveUpdate()
         {
             if (Iris.TryGetSingleton(out var iris) && !Iris.FramesAreExternal)
-                iris.DriveUpdate(Time.deltaTime);
+                iris.DriveUpdate(Time.deltaTime, Time.unscaledDeltaTime);
         }
 
         private static void DriveFixed()

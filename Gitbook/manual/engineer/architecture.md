@@ -42,14 +42,10 @@ using Threadforge.Threadlink;
 
 public sealed class Wallet : ThreadlinkSubsystem<Wallet>
 {
-    private SubscriptionToken account;
-
     public int Coins { get; private set; }
 
     // Its own state, and its subscriptions: the account is announced while Sentinel and the platforms initialize.
-    protected override void OnSubsystemBoot() => account = Iris.Subscribe<AccountChanged>(changed => Coins = 0);
-
-    protected override void OnSubsystemShutdown() => account.Dispose();
+    protected override void OnSubsystemBoot() => Retain(Iris.Subscribe<AccountChanged>(changed => Coins = 0));
 
     public static void Add(int amount)
     {
@@ -65,7 +61,8 @@ public sealed class Wallet : ThreadlinkSubsystem<Wallet>
 | --- | --- |
 | `OnSubsystemBoot()` | Startup phase one: set up the subsystem itself and subscribe to Iris. Throwing fails only this subsystem. |
 | `OnSubsystemInit()` | Startup phase two: connect to other subsystems through their `Instance`. Throwing fails this subsystem; a subsystem whose initialization uses a failed one fails with the chain in its error. |
-| `OnSubsystemDeinit()` | Shutdown phase one, in reverse initialization order: disconnect from other subsystems. |
+| `Retain(resource)` | Takes ownership of an `IDisposable` during boot or initialization and returns it. Use for session-long resources. |
+| `OnSubsystemDeinit()` | Disconnects from other subsystems in reverse initialization order. Retained resources are then released in reverse acquisition order, even when the hook throws. |
 | `OnSubsystemShutdown()` | Shutdown phase two, in reverse boot order: release the subsystem's own state. |
 | `Instance` | The subsystem in the current session. Throws `SubsystemUnavailableException` with the reason when it is not part of the session or failed, and `InvalidOperationException` when used from another subsystem's boot. |
 | `TryGetSingleton(out T)` | Whether the subsystem is part of the current session and available. It never starts one. |

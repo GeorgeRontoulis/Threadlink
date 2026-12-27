@@ -28,7 +28,15 @@ REPOSITORY = "https://github.com/GeorgeRontoulis/Threadlink"
 BRANCH = "main"
 DOCS = "https://threadforge.gitbook.io/threadlink-documentation/"
 LICENSE_SOURCE = ROOT / "Assets/Threadforge/LICENSE"
-UNITY = "6000.6"
+UNITY = "6000.7"
+# Keep the versions required by the packages aligned with the supported Editor.
+# Third-party dependencies and optional integrations retain their own version policies.
+UNITY_PACKAGES = {
+    "com.unity.addressables": "4.2.0",
+    "com.unity.collections": "6.7.0",
+    "com.unity.inputsystem": "6.7.0",
+    "com.unity.localization": "2.0.0",
+}
 # Third-party distributions keep their upstream versions and licenses.
 THIRD_PARTY = {"com.threadforge.dependencies.messagepack"}
 # OpenUPM topic slugs (github.com/openupm/openupm data/topics.yml) and the GitHub user who submits the packages.
@@ -123,7 +131,7 @@ def apply(version):
         old = json.loads((folder / "package.json").read_text(encoding="utf-8"))
         dependencies = {}
         for dependency, value in old.get("dependencies", {}).items():
-            dependencies[dependency] = version if dependency.startswith(PREFIX) else value
+            dependencies[dependency] = version if dependency.startswith(PREFIX) else UNITY_PACKAGES.get(dependency, value)
         data = {
             "name": name,
             "version": version,
@@ -179,10 +187,14 @@ def check():
     for name, folder in packages.items():
         data = json.loads((folder / "package.json").read_text(encoding="utf-8"))
         versions.add(data["version"])
+        if data.get("unity") != UNITY:
+            problems.append(f"{name}: expected Unity {UNITY}")
         for field in ("displayName", "description", "unity", "author", "license", "keywords", "documentationUrl", "changelogUrl", "licensesUrl"):
             if not data.get(field):
                 problems.append(f"{name}: missing {field}")
         for dependency, value in data.get("dependencies", {}).items():
+            if dependency in UNITY_PACKAGES and value != UNITY_PACKAGES[dependency]:
+                problems.append(f"{name}: {dependency} requires {UNITY_PACKAGES[dependency]}, found {value}")
             if dependency.startswith(PREFIX) and value != data["version"]:
                 problems.append(f"{name}: depends on {dependency} {value}, not {data['version']}")
             if dependency.startswith(PREFIX) and dependency not in packages:

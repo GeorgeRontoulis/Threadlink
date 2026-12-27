@@ -2,6 +2,10 @@
 
 All notable changes to this package are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.7.0]
+
+Requires Unity 6000.7. Uses Input System 6.7.0 and Localization 2.0.0.
+
 ## [5.6.0]
 
 ### Added

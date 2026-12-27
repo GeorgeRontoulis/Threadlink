@@ -43,19 +43,19 @@ This is the reference for the Threadlink packages, their Editor tooling and thei
 
 ### Unity
 
-Threadlink packages declare Unity **6000.6**; the reference project and the starter's tested set use **6000.6.9f1**. Use the project's recorded Editor version for development and builds.
+Threadlink requires Unity **6000.7**. The reference project and the starter use **6000.7.1f1**. Use the project's recorded Editor version for development and builds.
 
 ### Unity packages used by Threadlink packages
 
 | Unity package | Version | Required by |
 |---|---|---|
-| Addressables (`com.unity.addressables`) | 2.11.2 | The core (content loading) |
-| Collections (`com.unity.collections`) | 6.6.0 | The core (memory toolkits) |
-| Input System (`com.unity.inputsystem`) | 1.20.1 | Dextra |
-| Localization (`com.unity.localization`) | 1.5.14 | Dextra, Starter, Showcase (player-visible text) |
+| Addressables (`com.unity.addressables`) | 4.2.0 | The core (content loading) |
+| Collections (`com.unity.collections`) | 6.7.0 | The core (memory toolkits) |
+| Input System (`com.unity.inputsystem`) | 6.7.0 | Dextra |
+| Localization (`com.unity.localization`) | 2.0.0 | Dextra, Starter, Showcase (player-visible text) |
 | Audio, Physics, Physics 2D and UI Elements modules | 1.0.0 | Aura, Dextra, the core's Editor workspace |
-| uGUI (`com.unity.ugui`) | 2.6.0 | Optional: uGUI screens in Dextra |
-| Timeline (`com.unity.timeline`) | 6.6.0 | Optional: Vault markers in the core |
+| uGUI (`com.unity.ugui`) | 2.7.0 | Optional: uGUI screens in Dextra |
+| Timeline (`com.unity.timeline`) | 6.7.0 | Optional: Vault markers in the core |
 
 ### Optional packages
 
@@ -82,7 +82,7 @@ Threadlink targets .NET Standard 2.1 APIs, uses [UniTask](https://github.com/Cys
 
 ## Installation and Project Setup
 
-Threadlink is a set of Unity packages published on [OpenUPM](https://openupm.com), a scoped registry that the Unity Package Manager installs from with dependencies resolved automatically. All Threadlink packages share one version; this manual describes **5.0.0**.
+Threadlink is a set of Unity packages published on [OpenUPM](https://openupm.com), a scoped registry that the Unity Package Manager installs from with dependencies resolved automatically. Install all first-party Threadlink packages at the same version. See the [core changelog](https://github.com/GeorgeRontoulis/Threadlink/blob/main/Packages/com.threadforge.threadlink/CHANGELOG.md) for release details.
 
 ### Install with the OpenUPM command-line tool
 
@@ -751,14 +751,10 @@ using Threadforge.Threadlink;
 
 public sealed class Wallet : ThreadlinkSubsystem<Wallet>
 {
-    private SubscriptionToken account;
-
     public int Coins { get; private set; }
 
     // Its own state, and its subscriptions: the account is announced while Sentinel and the platforms initialize.
-    protected override void OnSubsystemBoot() => account = Iris.Subscribe<AccountChanged>(changed => Coins = 0);
-
-    protected override void OnSubsystemShutdown() => account.Dispose();
+    protected override void OnSubsystemBoot() => Retain(Iris.Subscribe<AccountChanged>(changed => Coins = 0));
 
     public static void Add(int amount)
     {
@@ -774,7 +770,8 @@ public sealed class Wallet : ThreadlinkSubsystem<Wallet>
 | --- | --- |
 | `OnSubsystemBoot()` | Startup phase one: set up the subsystem itself and subscribe to Iris. Throwing fails only this subsystem. |
 | `OnSubsystemInit()` | Startup phase two: connect to other subsystems through their `Instance`. Throwing fails this subsystem; a subsystem whose initialization uses a failed one fails with the chain in its error. |
-| `OnSubsystemDeinit()` | Shutdown phase one, in reverse initialization order: disconnect from other subsystems. |
+| `Retain(resource)` | Takes ownership of an `IDisposable` during boot or initialization and returns it. Use for session-long resources. |
+| `OnSubsystemDeinit()` | Disconnects from other subsystems in reverse initialization order. Retained resources are then released in reverse acquisition order, even when the hook throws. |
 | `OnSubsystemShutdown()` | Shutdown phase two, in reverse boot order: release the subsystem's own state. |
 | `Instance` | The subsystem in the current session. Throws `SubsystemUnavailableException` with the reason when it is not part of the session or failed, and `InvalidOperationException` when used from another subsystem's boot. |
 | `TryGetSingleton(out T)` | Whether the subsystem is part of the current session and available. It never starts one. |
@@ -819,6 +816,14 @@ Every asynchronous API returns [UniTask](https://github.com/Cysharp/UniTask) (`U
 Operations report how they failed. Content requests, transitions, saves and platform calls return or throw explicit states (cancelled, failed, conflict, corrupt data, unsupported, unavailable) and never succeed silently.
 
 ## Lifetimes
+
+### Subsystem resources
+
+Call `Retain(resource)` in `OnSubsystemBoot` or `OnSubsystemInit` for a subscription, connection or other disposable that belongs to the whole subsystem. The call returns the resource. If startup fails, the subsystem immediately releases everything it retained. Otherwise release follows its deinitialization hook and precedes shutdown. Each retained item is disposed once in reverse order. A disposal error is logged and the rest still run. Value-type tokens box once during setup.
+
+Keep scene, short-lived operation and replaceable resources in a narrower scope. Dispose them as soon as the owner changes or the operation ends. A nested test session must finish before the outer session can add subsystems.
+
+### Scene objects
 
 The Threadlink core owns every subsystem for the session (see [Architecture](#architecture)). Inside game objects, bind what you subscribe to or load to the object that needs it: the subscription or the content is released when that object is destroyed, so a destroyed component never receives events or keeps content loaded.
 
@@ -887,11 +892,11 @@ Additions during a publication take effect for the next publication; removals ta
 
 ### Frame callbacks
 
-`Iris.OnUpdate(owner, deltaTime => …)`, `OnFixedUpdate` and `OnLateUpdate` run after the corresponding MonoBehaviour phase and end with their owner. Each also takes a callback that receives its owner, `Iris.OnUpdate(this, static (self, deltaTime) => self.Tick(deltaTime))`: the compiler caches a `static` lambda, so subscribing allocates nothing on the caller's side, where a method group such as `Iris.OnUpdate(this, Tick)` creates a new delegate every time. Frames never allocate. Iris also publishes `UpdateFrame`, `FixedFrame` and `LateFrame` (each with `DeltaTime`) for `Iris.Subscribe`. Iris inserts its markers into the PlayerLoop while it is linked and removes only its own markers at shutdown; a test session inside Play mode reuses the running session's markers.
+`Iris.OnUpdate(owner, deltaTime => …)`, `OnFixedUpdate` and `OnLateUpdate` run after the corresponding MonoBehaviour phase and end with their owner. Each also takes a callback that receives its owner, `Iris.OnUpdate(this, static (self, deltaTime) => self.Tick(deltaTime))`: the compiler caches a `static` lambda, so subscribing allocates nothing on the caller's side, where a method group such as `Iris.OnUpdate(this, Tick)` creates a new delegate every time. Frames never allocate. Iris also publishes `UpdateFrame`, `FixedFrame` and `LateFrame` (each with `DeltaTime`, plus `UnscaledDeltaTime` on Update) for `Iris.Subscribe`. Iris inserts its markers into the PlayerLoop while it is linked and removes only its own markers at shutdown; a test session inside Play mode reuses the running session's markers.
 
 #### Driving frames from another simulation
 
-When another framework owns the simulation, such as a deterministic or networked one, it decides when frames happen. `Iris.DriveFramesExternally()` removes Iris's markers until the returned object is disposed; meanwhile the simulation publishes each frame with `Iris.RunUpdate(deltaTime)`, `RunFixedUpdate` and `RunLateUpdate`. Frame callbacks, frame events and posted events work the same either way. `Iris.FramesAreExternal` tells which mode is active, and calling `RunUpdate` while Iris publishes frames itself throws.
+When another framework owns the simulation, such as a deterministic or networked one, it decides when frames happen. `Iris.DriveFramesExternally()` removes Iris's markers until the returned object is disposed; meanwhile the simulation publishes each frame with `Iris.RunUpdate(deltaTime)`, `RunFixedUpdate` and `RunLateUpdate`. Frame callbacks, frame events and posted events work the same either way. A nested Update call during posted events or frame delivery is ignored. The single-argument Update supplies the same delta for game time and real time. Use `Iris.RunUpdate(gameSeconds, realSeconds)` to express pause or slow motion. [Chronos](#chronos-time) uses real seconds for playtime and can take a separate simulation time source. `Iris.FramesAreExternal` tells which mode is active, and calling `RunUpdate` while Iris publishes frames itself throws.
 
 ```csharp
 private IDisposable frames;
@@ -1012,7 +1017,35 @@ Subscribe in `OnSubsystemBoot`, but publish events other subsystems react to fro
 
 ## Chronos: Time
 
-Chronos is the session's game time, in the core package (`com.threadforge.threadlink`): pausing, the time scale and playtime.
+Chronos manages game time in the core package (`com.threadforge.threadlink`). It provides a shared simulation clock, pause claims, time scale and playtime.
+
+### Simulation time
+
+Read `Chronos.Simulation` once during initialization. Pass this `ISimulationClock` to the systems that need the same time. Its `Tick` counts positive steps. Its `Elapsed` is the accumulated simulation time in seconds, independent of restored playtime. Each `SimulationStep` includes the new tick, total elapsed time, delta in seconds and whether the step came from an external source.
+
+```csharp
+public sealed class Tide : ThreadlinkSubsystem<Tide>
+{
+    public double Elapsed { get; private set; }
+
+    protected override void OnSubsystemInit() =>
+        Retain(Chronos.Simulation.Subscribe(Advance));
+
+    private void Advance(SimulationStep step) => Elapsed += step.DeltaTime;
+}
+```
+
+The clock samples once per Iris Update. Local simulation follows the scaled frame delta and stops while paused. The first step after subscribing contains only that step's delta. Callbacks run in subscription order on the main thread. A listener can dispose its token during delivery. New listeners join on the next step. A failing listener is logged and the rest still run. Session shutdown disconnects listeners and the external source.
+
+#### External time
+
+Implement `ISimulationTimeSource.TryGetTime(out double seconds)` to read an absolute timestamp from a replay or shared simulation. Connect with `var connection = Chronos.UseSimulationTime(source)`. Dispose the connection when leaving that simulation. Only one connection is allowed. A stale connection cannot release a replacement.
+
+The first finite, nonnegative timestamp establishes the baseline. Repeated, backward or invalid readings produce no step. Returning false withholds a reading. The next valid step includes the gap, so adjust the source's offset when a gap should be frozen. Consumers that cannot simulate large jumps should bound their own catch-up work. Switching sources keeps `Elapsed` continuous.
+
+An external source decides its own pause and rate. A local pause still affects Unity and playtime. UI, input and rendering continue to receive their normal Iris callbacks. Use [external Iris frames](#iris-event-dispatch) only if another loop should take over the entire frame pipeline.
+
+The Runtime monitor shows the active source, simulation seconds, steps and listener count. Read `ISimulationClock.ListenerCount` to check subscription lifetimes in tests.
 
 ### Pausing
 
@@ -1042,7 +1075,7 @@ To pause whenever a screen blocks gameplay, such as a pause menu, turn on **Paus
 
 ### Playtime
 
-`Chronos.Playtime` is the real time played while the game is not paused. Store it in your save and restore it with `Chronos.SetPlaytime` when the save loads. Set `Chronos.CountsPlaytime` to false where time should not count, such as the title screen.
+`Chronos.Playtime` is the real time played while the game is not paused. Store it in your save and restore it with `Chronos.SetPlaytime` when the save loads. Restoring preserves the exact tick count. Accumulation stops at `TimeSpan.MaxValue`. Set `Chronos.CountsPlaytime` to false where time should not count, such as the title screen.
 
 ```csharp
 save.Playtime = Chronos.Playtime.TotalSeconds;                      // when saving
@@ -2193,7 +2226,7 @@ The memory toolkit is for long-lived state that is copied, hashed and saved as r
 
 ### Package
 
-The memory toolkit is part of the core (`Threadforge.Threadlink`); enable unsafe code in the consuming assembly. It uses Unity Collections 6.6.0.
+The memory toolkit is part of the core (`Threadforge.Threadlink`); enable unsafe code in the consuming assembly. It uses Unity Collections 6.7.0.
 
 ### NativeAllocator
 

@@ -2,6 +2,24 @@
 
 All notable changes to this package are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.7.0]
+
+### Changed
+
+- Requires Unity 6000.7 with Addressables 4.2.0 and Collections 6.7.0.
+
+### Added
+
+- Chronos provides a read-only simulation clock and a scoped external time source. Simulation time remains continuous when control changes.
+- Subsystems can retain disposable startup resources for reverse-order cleanup on failed startup or normal deinitialization.
+- Iris Update frames carry an unscaled delta. External drivers can supply real and scaled time separately.
+
+### Fixed
+
+- A restored playtime keeps every tick and saturates at the maximum duration. Nested frame updates cannot count the same interval again.
+- A hidden session cannot add a subsystem over the active session. Boot cannot bypass dependency checks through Add, and shutdown cannot queue registrations for another session.
+- Chronos playtime follows the frame driver during external updates.
+
 ## [5.6.0]
 
 ### Fixed

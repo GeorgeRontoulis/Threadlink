@@ -4,7 +4,7 @@ The memory toolkit is for long-lived state that is copied, hashed and saved as r
 
 ## Package
 
-The memory toolkit is part of the core (`Threadforge.Threadlink`); enable unsafe code in the consuming assembly. It uses Unity Collections 6.6.0.
+The memory toolkit is part of the core (`Threadforge.Threadlink`); enable unsafe code in the consuming assembly. It uses Unity Collections 6.7.0.
 
 ## NativeAllocator
 

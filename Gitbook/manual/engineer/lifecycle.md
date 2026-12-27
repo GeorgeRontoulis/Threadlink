@@ -1,5 +1,13 @@
 # Lifetimes
 
+## Subsystem resources
+
+Call `Retain(resource)` in `OnSubsystemBoot` or `OnSubsystemInit` for a subscription, connection or other disposable that belongs to the whole subsystem. The call returns the resource. If startup fails, the subsystem immediately releases everything it retained. Otherwise release follows its deinitialization hook and precedes shutdown. Each retained item is disposed once in reverse order. A disposal error is logged and the rest still run. Value-type tokens box once during setup.
+
+Keep scene, short-lived operation and replaceable resources in a narrower scope. Dispose them as soon as the owner changes or the operation ends. A nested test session must finish before the outer session can add subsystems.
+
+## Scene objects
+
 The Threadlink core owns every subsystem for the session (see [Architecture](architecture.md)). Inside game objects, bind what you subscribe to or load to the object that needs it: the subscription or the content is released when that object is destroyed, so a destroyed component never receives events or keeps content loaded.
 
 ```csharp

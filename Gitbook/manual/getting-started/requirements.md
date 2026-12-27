@@ -2,19 +2,19 @@
 
 ## Unity
 
-Threadlink packages declare Unity **6000.6**; the reference project and the starter's tested set use **6000.6.9f1**. Use the project's recorded Editor version for development and builds.
+Threadlink requires Unity **6000.7**. The reference project and the starter use **6000.7.1f1**. Use the project's recorded Editor version for development and builds.
 
 ## Unity packages used by Threadlink packages
 
 | Unity package | Version | Required by |
 |---|---|---|
-| Addressables (`com.unity.addressables`) | 2.11.2 | The core (content loading) |
-| Collections (`com.unity.collections`) | 6.6.0 | The core (memory toolkits) |
-| Input System (`com.unity.inputsystem`) | 1.20.1 | Dextra |
-| Localization (`com.unity.localization`) | 1.5.14 | Dextra, Starter, Showcase (player-visible text) |
+| Addressables (`com.unity.addressables`) | 4.2.0 | The core (content loading) |
+| Collections (`com.unity.collections`) | 6.7.0 | The core (memory toolkits) |
+| Input System (`com.unity.inputsystem`) | 6.7.0 | Dextra |
+| Localization (`com.unity.localization`) | 2.0.0 | Dextra, Starter, Showcase (player-visible text) |
 | Audio, Physics, Physics 2D and UI Elements modules | 1.0.0 | Aura, Dextra, the core's Editor workspace |
-| uGUI (`com.unity.ugui`) | 2.6.0 | Optional: uGUI screens in Dextra |
-| Timeline (`com.unity.timeline`) | 6.6.0 | Optional: Vault markers in the core |
+| uGUI (`com.unity.ugui`) | 2.7.0 | Optional: uGUI screens in Dextra |
+| Timeline (`com.unity.timeline`) | 6.7.0 | Optional: Vault markers in the core |
 
 ## Optional packages
 

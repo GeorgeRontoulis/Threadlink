@@ -37,12 +37,23 @@ namespace Threadforge.Threadlink
             }
         }
 
-        private SubscriptionToken frames;
+        private readonly SimulationClock simulation = new SimulationClock();
         private int claims;
         private float scale = 1;
         private float originalScale = 1;
-        private double playtime;
+        private long playtimeTicks;
+        private double fractionalTick;
         private bool counting = true;
+
+        /// <summary>The session's simulation clock. Pass this read-only view to consumers during initialization.</summary>
+        public static ISimulationClock Simulation => Instance.simulation;
+
+        /// <summary>
+        /// Takes exclusive control of simulation time until the returned connection is disposed.
+        /// The first available timestamp establishes a baseline. Local pause and time scale still affect
+        /// Unity and playtime as usual. The external source determines when its simulation pauses.
+        /// </summary>
+        public static IDisposable UseSimulationTime(ISimulationTimeSource source) => Instance.simulation.Connect(source);
 
         /// <summary>Whether any pause claim is held.</summary>
         public static bool IsPaused => Instance.claims > 0;
@@ -66,7 +77,7 @@ namespace Threadforge.Threadlink
 
         // From ticks: TimeSpan.FromSeconds rounds to whole milliseconds on Unity's class libraries.
         /// <summary>Real time played this session while not paused, plus what <see cref="SetPlaytime"/> restored.</summary>
-        public static TimeSpan Playtime => TimeSpan.FromTicks((long)(Instance.playtime * TimeSpan.TicksPerSecond));
+        public static TimeSpan Playtime => TimeSpan.FromTicks(Instance.playtimeTicks);
 
         /// <summary>Whether playtime is counted; turn it off in menus that should not count, such as the title screen.</summary>
         public static bool CountsPlaytime
@@ -80,7 +91,9 @@ namespace Threadforge.Threadlink
         {
             if (value < TimeSpan.Zero)
                 throw new ArgumentOutOfRangeException(nameof(value), "Playtime cannot be negative.");
-            Instance.playtime = value.TotalSeconds;
+            var chronos = Instance;
+            chronos.playtimeTicks = value.Ticks;
+            chronos.fractionalTick = 0;
         }
 
         /// <summary>Pauses the game until the returned claim is disposed. Claims are independent; disposing one twice does nothing.</summary>
@@ -100,13 +113,13 @@ namespace Threadforge.Threadlink
         {
             originalScale = Time.timeScale;
             scale = originalScale;
-            frames = Iris.Subscribe<UpdateFrame>(_ => Count());
+            Retain(Iris.Subscribe<UpdateFrame>(Advance));
         }
 
         /// <inheritdoc />
         protected override void OnSubsystemShutdown()
         {
-            frames.Dispose();
+            simulation.Close();
             claims = 0;
             Time.timeScale = originalScale;
         }
@@ -120,13 +133,30 @@ namespace Threadforge.Threadlink
             report.Section("Time");
             report.Field("Pause claims", claims, claims > 0 ? MonitorTone.Caution : MonitorTone.Muted);
             report.Field("Time scale", scale);
+            report.Field("Simulation source", simulation.IsExternal ? "External" : "Game time");
+            report.Field("Simulation seconds", simulation.Elapsed);
+            report.Field("Simulation steps", simulation.Tick);
+            report.Field("Simulation listeners", simulation.ListenerCount);
             report.Field("Playtime", Playtime.ToString(@"hh\:mm\:ss"), counting ? MonitorTone.Normal : MonitorTone.Muted);
         }
 
-        private void Count()
+        private void Advance(UpdateFrame frame)
         {
-            if (counting && claims == 0)
-                playtime += Time.unscaledDeltaTime;
+            if (counting && claims == 0 && frame.UnscaledDeltaTime > 0 && float.IsFinite(frame.UnscaledDeltaTime))
+            {
+                double ticks = fractionalTick + (double)frame.UnscaledDeltaTime * TimeSpan.TicksPerSecond;
+                if (ticks >= long.MaxValue - playtimeTicks)
+                {
+                    playtimeTicks = long.MaxValue;
+                    fractionalTick = 0;
+                }
+                else
+                {
+                    playtimeTicks += (long)ticks;
+                    fractionalTick = ticks - (long)ticks;
+                }
+            }
+            simulation.Advance(claims == 0 ? frame.DeltaTime : 0);
         }
 
         private void Release()

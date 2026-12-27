@@ -18,6 +18,7 @@ namespace Threadforge.Threadlink
         private EventBus bus;
         private AsyncEventBus awaited;
         private bool ownsFrames;
+        private bool updating;
         private int externalDrivers;
 
         internal EventBus Bus => bus;
@@ -141,7 +142,7 @@ namespace Threadforge.Threadlink
 
         /// <summary>
         /// Stops Iris's own frame markers, so another simulation (a deterministic or networked one) decides when frames
-        /// happen and publishes them with <see cref="RunUpdate"/>, <see cref="RunFixedUpdate"/> and <see cref="RunLateUpdate"/>.
+        /// happen and publishes them with <see cref="RunUpdate(float)"/>, <see cref="RunFixedUpdate"/> and <see cref="RunLateUpdate"/>.
         /// Dispose the result to give the frames back to Iris. Frame callbacks and frame events work the same either way.
         /// </summary>
         public static IDisposable DriveFramesExternally()
@@ -153,17 +154,29 @@ namespace Threadforge.Threadlink
         }
 
         /// <summary>Publishes an Update frame: posted events, then <see cref="UpdateFrame"/>. Only while frames are external.</summary>
-        public static void RunUpdate(float deltaTime)
-        {
-            var iris = External();
-            iris.DriveUpdate(deltaTime);
-        }
+        public static void RunUpdate(float deltaTime) => RunUpdate(deltaTime, deltaTime);
 
-        internal void DriveUpdate(float deltaTime)
+        /// <summary>Publishes an external Update with independent game and real deltas, both in seconds.</summary>
+        public static void RunUpdate(float deltaTime, float unscaledDeltaTime) =>
+            External().DriveUpdate(deltaTime, unscaledDeltaTime);
+
+        internal void DriveUpdate(float deltaTime, float unscaledDeltaTime)
         {
-            bus.DrainPosted();
-            if (ReferenceEquals(Linked, this) && State == SubsystemState.Ready)
-                bus.PublishIsolated(new UpdateFrame(deltaTime));
+            // Drain and publish form one Update. Nested drivers cannot overtake the posted events
+            // or count an extra frame of playtime inside a simulation listener.
+            if (updating)
+                return;
+            updating = true;
+            try
+            {
+                bus.DrainPosted();
+                if (ReferenceEquals(Linked, this) && State == SubsystemState.Ready)
+                    bus.PublishIsolated(new UpdateFrame(deltaTime, unscaledDeltaTime));
+            }
+            finally
+            {
+                updating = false;
+            }
         }
 
         /// <summary>Publishes a <see cref="FixedFrame"/>. Only while frames are external.</summary>

@@ -4,10 +4,10 @@
 
 # Threadlink Framework
 
-**Threadlink** is a modular framework for Unity 6.6 that packages the systems every game rebuilds: session-wide subsystems, events, content loading, scene transitions, input and screens, audio, designer-built data and typed definitions, transactional saves and platform services. Scenes, prefabs and components stay ordinary Unity content; engineering settings live in Project Settings and designers edit data.
+**Threadlink** is a modular framework for Unity 6.7 that packages the systems every game rebuilds: session-wide subsystems, events, content loading, scene transitions, input and screens, audio, designer-built data and typed definitions, transactional saves and platform services. Scenes, prefabs and components stay ordinary Unity content; engineering settings live in Project Settings and designers edit data.
 
 - **A self-deploying core.** Subsystems derive from `ThreadlinkSubsystem<T>`, register through a bundled source generator and deploy before the first scene. `Instance` and `TryGetSingleton` reach them from anywhere.
-- **Codenamed features.** Iris (events), Nexus (scenes), Dextra (input, screens, interaction), Aura (audio), Sentinel (accounts, saves and platforms such as Steam) and Vault (designer-built data with read-only tuning values and per-session game state, and typed definitions).
+- **Codenamed features.** Chronos (playtime, pause and a shared simulation clock), Iris (events), Nexus (scenes), Dextra (input, screens, interaction), Aura (audio), Sentinel (accounts, saves and platforms such as Steam) and Vault (designer-built data with read-only tuning values and per-session game state, and typed definitions).
 - **Generated, type-safe IDs.** Scenes, input actions, Addressables content, audio categories, platform data and your own ID domains are generated as typed IDs with stable values and tombstones, never strings.
 - **Addressables as the source of truth.** The Content mapping ticks the entries game code loads by ID; prefabs load as GameObjects or their root components.
 - **Zero-allocation async.** Asynchronous APIs return [UniTask](https://github.com/Cysharp/UniTask).
@@ -18,7 +18,7 @@
 
 | Package | Contents |
 | --- | --- |
-| `com.threadforge.threadlink` | The core: subsystems, Iris, content loading, Vault, generated IDs, engineering settings, memory toolkits and the Editor Workspace |
+| `com.threadforge.threadlink` | The core, including subsystems, Chronos, Iris, content loading, Vault, generated IDs, engineering settings, memory toolkits and the Editor Workspace |
 | `com.threadforge.threadlink.nexus` | Scene transitions for Build Profile and Addressables scenes |
 | `com.threadforge.threadlink.aura` | Audio cues, categories, music and scene music |
 | `com.threadforge.threadlink.dextra` | Per-player input and rebinding, screens and interaction |
@@ -29,11 +29,11 @@
 | `com.threadforge.threadlink.starter` | A small complete game built on Threadlink |
 | `com.threadforge.threadlink.showcase` | A runnable demo of every feature |
 
-Every first-party package shares one version: **5.0.0**. The packages live in [`Packages`](Packages).
+Install every first-party package at the same [release version](Packages/com.threadforge.threadlink/CHANGELOG.md). The packages live in [`Packages`](Packages).
 
 ## Requirements
 
-Unity **6000.6** with Addressables, Input System and Collections; UniTask installs with the core. uGUI, Steamworks and Timeline are optional. See [Requirements](Gitbook/manual/getting-started/requirements.md).
+Use Unity **6000.7** with Addressables 4.2, Input System 6.7 and Collections 6.7. UniTask installs with the core. uGUI, Steamworks and Timeline are optional. See [Requirements](Gitbook/manual/getting-started/requirements.md).
 
 ## Installation
 

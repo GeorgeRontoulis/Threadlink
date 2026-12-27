@@ -1,6 +1,34 @@
 # Chronos: Time
 
-Chronos is the session's game time, in the core package (`com.threadforge.threadlink`): pausing, the time scale and playtime.
+Chronos manages game time in the core package (`com.threadforge.threadlink`). It provides a shared simulation clock, pause claims, time scale and playtime.
+
+## Simulation time
+
+Read `Chronos.Simulation` once during initialization. Pass this `ISimulationClock` to the systems that need the same time. Its `Tick` counts positive steps. Its `Elapsed` is the accumulated simulation time in seconds, independent of restored playtime. Each `SimulationStep` includes the new tick, total elapsed time, delta in seconds and whether the step came from an external source.
+
+```csharp
+public sealed class Tide : ThreadlinkSubsystem<Tide>
+{
+    public double Elapsed { get; private set; }
+
+    protected override void OnSubsystemInit() =>
+        Retain(Chronos.Simulation.Subscribe(Advance));
+
+    private void Advance(SimulationStep step) => Elapsed += step.DeltaTime;
+}
+```
+
+The clock samples once per Iris Update. Local simulation follows the scaled frame delta and stops while paused. The first step after subscribing contains only that step's delta. Callbacks run in subscription order on the main thread. A listener can dispose its token during delivery. New listeners join on the next step. A failing listener is logged and the rest still run. Session shutdown disconnects listeners and the external source.
+
+### External time
+
+Implement `ISimulationTimeSource.TryGetTime(out double seconds)` to read an absolute timestamp from a replay or shared simulation. Connect with `var connection = Chronos.UseSimulationTime(source)`. Dispose the connection when leaving that simulation. Only one connection is allowed. A stale connection cannot release a replacement.
+
+The first finite, nonnegative timestamp establishes the baseline. Repeated, backward or invalid readings produce no step. Returning false withholds a reading. The next valid step includes the gap, so adjust the source's offset when a gap should be frozen. Consumers that cannot simulate large jumps should bound their own catch-up work. Switching sources keeps `Elapsed` continuous.
+
+An external source decides its own pause and rate. A local pause still affects Unity and playtime. UI, input and rendering continue to receive their normal Iris callbacks. Use [external Iris frames](iris.md) only if another loop should take over the entire frame pipeline.
+
+The Runtime monitor shows the active source, simulation seconds, steps and listener count. Read `ISimulationClock.ListenerCount` to check subscription lifetimes in tests.
 
 ## Pausing
 
@@ -30,7 +58,7 @@ To pause whenever a screen blocks gameplay, such as a pause menu, turn on **Paus
 
 ## Playtime
 
-`Chronos.Playtime` is the real time played while the game is not paused. Store it in your save and restore it with `Chronos.SetPlaytime` when the save loads. Set `Chronos.CountsPlaytime` to false where time should not count, such as the title screen.
+`Chronos.Playtime` is the real time played while the game is not paused. Store it in your save and restore it with `Chronos.SetPlaytime` when the save loads. Restoring preserves the exact tick count. Accumulation stops at `TimeSpan.MaxValue`. Set `Chronos.CountsPlaytime` to false where time should not count, such as the title screen.
 
 ```csharp
 save.Playtime = Chronos.Playtime.TotalSeconds;                      // when saving

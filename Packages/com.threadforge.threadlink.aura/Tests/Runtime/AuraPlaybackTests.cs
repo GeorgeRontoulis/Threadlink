@@ -201,9 +201,14 @@ namespace Threadforge.Threadlink.Tests
                 Assert.That(engine.PlayOneShot(oneShot, Vector3.one), Is.True);
                 Assert.That(engine.PlayOneShot(oneShot), Is.False, "The voice limit rejects a third.");
                 Assert.That(engine.ActiveVoices, Is.EqualTo(2));
-                for (int i = 0; i < 600 && engine.ActiveVoices > 0; i++)
+                // The DSP advances in audio buffers. An uncapped headless player can render hundreds
+                // of frames before the scheduled start and the next mixer buffer have both elapsed.
+                double started = AudioSettings.dspTime;
+                double deadline = Time.realtimeSinceStartupAsDouble + 5;
+                while (engine.ActiveVoices > 0 && Time.realtimeSinceStartupAsDouble < deadline)
                     yield return null;
-                Assert.That(engine.ActiveVoices, Is.Zero, "One-shots end on their own.");
+                Assert.That(engine.ActiveVoices, Is.Zero,
+                    $"One-shots must finish on their own. DSP elapsed {AudioSettings.dspTime - started:F4}s.");
                 Assert.That(engine.PlayOneShot(oneShot), Is.True, "Warm call.");
                 Assert.That(
                     () =>

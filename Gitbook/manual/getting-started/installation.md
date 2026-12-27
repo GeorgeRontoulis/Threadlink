@@ -1,6 +1,6 @@
 # Installation and Project Setup
 
-Threadlink is a set of Unity packages published on [OpenUPM](https://openupm.com), a scoped registry that the Unity Package Manager installs from with dependencies resolved automatically. All Threadlink packages share one version; this manual describes **5.0.0**.
+Threadlink is a set of Unity packages published on [OpenUPM](https://openupm.com), a scoped registry that the Unity Package Manager installs from with dependencies resolved automatically. Install all first-party Threadlink packages at the same version. See the [core changelog](https://github.com/GeorgeRontoulis/Threadlink/blob/main/Packages/com.threadforge.threadlink/CHANGELOG.md) for release details.
 
 ## Install with the OpenUPM command-line tool
 
