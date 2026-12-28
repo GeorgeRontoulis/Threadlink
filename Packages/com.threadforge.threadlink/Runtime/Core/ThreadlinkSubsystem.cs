@@ -161,6 +161,8 @@ namespace Threadforge.Threadlink
     /// anywhere once the core has booted it; derived classes usually expose static methods built on <see cref="Instance"/>.
     /// </summary>
     /// <typeparam name="TSelf">The deriving class.</typeparam>
+    // The factory belongs to the type. Link and Unlink manage the current session, including isolated cores.
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public abstract class ThreadlinkSubsystem<TSelf> : ThreadlinkSubsystem
         where TSelf : ThreadlinkSubsystem<TSelf>
     {

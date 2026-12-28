@@ -8,6 +8,7 @@ namespace Threadforge.Threadlink.Editor
 
     /// <summary>A <see cref="VaultReference{T}"/>: a Constant or Vault field choice, then the constant or the Vault and its field.</summary>
     [CustomPropertyDrawer(typeof(VaultReference<>))]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal sealed class VaultReferenceDrawer : PropertyDrawer
     {
         internal static readonly List<string> Modes = new List<string> { "Constant", "Vault field" };

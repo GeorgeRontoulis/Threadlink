@@ -137,6 +137,8 @@ namespace Threadforge.Threadlink
     /// Starts Steam with the session when enabled in Project Settings ▸ Threadlink ▸ Steam, and routes Sentinel's
     /// accounts, achievements, statistics, leaderboards, presence, friends, invites, entitlements and cloud saves to it.
     /// </summary>
+    // The selected wrapper registers at startup and the subsystem owns each provider.
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class SteamPlatform : ThreadlinkSubsystem<SteamPlatform>
     {
         /// <summary>Creates the Steam wrapper. The installed wrapper's assembly sets it; tests may replace it.</summary>

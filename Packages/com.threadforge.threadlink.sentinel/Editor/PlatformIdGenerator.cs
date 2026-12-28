@@ -63,6 +63,7 @@ namespace Threadforge.Threadlink.Editor
     /// Generates <c>Achievements</c>, <c>Statistics</c>, <c>Leaderboards</c> and <c>Products</c> from what installed
     /// platforms author. An ID authored on any platform is generated; each member lists the platforms that author it.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class PlatformIdGenerator : IIdGenerator
     {
         private static readonly (PlatformIdKind kind, string className, string type)[] Kinds =

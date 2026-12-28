@@ -5,6 +5,7 @@ namespace Threadforge.Threadlink.Editor
     using UnityEngine.UIElements;
 
     /// <summary>The Threadlink Editor theme for Threadlink's windows, settings pages and inspectors.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class ThreadlinkTheme
     {
         private const string Path = "Packages/com.threadforge.threadlink/Editor/Theme/Threadlink.uss";

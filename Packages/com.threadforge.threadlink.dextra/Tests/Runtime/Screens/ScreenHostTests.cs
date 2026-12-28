@@ -44,6 +44,44 @@ namespace Threadforge.Threadlink.Tests
             Assert.That(menu.VisibilityChanges, Is.EqualTo(visibility));
         }
 
+        private sealed class Listener : UnityEngine.MonoBehaviour, IScreenListener
+        {
+            internal UnityEngine.GameObject Nested;
+            internal bool Visible;
+            internal bool Focused;
+
+            public void OnScreenVisible(bool visible)
+            {
+                Visible = visible;
+                if (Nested != null)
+                    ScreenListeners.Focused(Nested, visible);
+            }
+
+            public void OnScreenFocused(bool focused) => Focused = focused;
+        }
+
+        [Test]
+        public void NestedFocusDoesNotInvalidateOuterVisibilityNotifications()
+        {
+            var parent = new UnityEngine.GameObject("parent");
+            var child = new UnityEngine.GameObject("child");
+            try
+            {
+                var first = parent.AddComponent<Listener>();
+                var last = parent.AddComponent<Listener>();
+                var nested = child.AddComponent<Listener>();
+                first.Nested = child;
+                ScreenListeners.Visible(parent, true);
+                Assert.That(first.Visible && last.Visible && nested.Focused, Is.True);
+                Assert.That(first.Focused || last.Focused || nested.Visible, Is.False);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(child);
+                UnityEngine.Object.DestroyImmediate(parent);
+            }
+        }
+
         private sealed class View : IScreenView
         {
             internal bool Visible,

@@ -16,6 +16,7 @@ namespace Threadforge.Threadlink.Editor
     /// Starter's and Showcase's tables, is localized through it. The Workspace's Localization page runs it, and
     /// importing a Threadlink sample that brings string tables runs it automatically.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class LocalizationSetup
     {
         /// <summary>Where new Localization settings are created.</summary>

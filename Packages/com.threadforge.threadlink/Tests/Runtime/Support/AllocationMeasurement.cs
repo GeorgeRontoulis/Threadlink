@@ -4,6 +4,7 @@ namespace Threadforge.Threadlink.Tests
     using NUnit.Framework;
     using Unity.Profiling;
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal sealed class AllocationMeasurement : IDisposable
     {
         private ProfilerRecorder recorder;

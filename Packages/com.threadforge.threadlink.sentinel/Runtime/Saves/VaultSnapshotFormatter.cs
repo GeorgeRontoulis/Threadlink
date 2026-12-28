@@ -11,6 +11,7 @@ namespace Threadforge.Threadlink
     /// <see cref="VaultSnapshot"/>, then MessagePack's standard resolver with the generated formatters of
     /// <c>[Save]</c> types. Use it in custom <see cref="MessagePackSnapshotCodec{T}"/> schemas that hold Vault snapshots.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class SentinelResolver
     {
         /// <summary>The resolver.</summary>
@@ -22,6 +23,7 @@ namespace Threadforge.Threadlink
     /// Writes a <see cref="VaultSnapshot"/> as an array of <c>[field, kind, value]</c> entries, so a <c>[Save]</c> type
     /// can hold one as a member. Kinds are stable numbers, vectors are arrays of numbers, and no Unity type is written.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class VaultSnapshotFormatter : IMessagePackFormatter<VaultSnapshot>
     {
         /// <summary>The formatter.</summary>

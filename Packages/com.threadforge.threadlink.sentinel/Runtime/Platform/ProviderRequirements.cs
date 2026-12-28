@@ -26,6 +26,7 @@ namespace Threadforge.Threadlink
     }
 
     /// <summary>Public extension boundaries. Native adapters supply capability-specific evidence separately.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class ProviderRequirements
     {
         public static IReadOnlyList<ProviderRequirement> Targets { get; } =

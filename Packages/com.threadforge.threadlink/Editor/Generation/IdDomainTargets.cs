@@ -35,6 +35,7 @@ namespace Threadforge.Threadlink.Editor
     }
 
     /// <summary>The installed native ID domains.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class IdDomainTargets
     {
         private static List<IIdDomainTarget> cache;

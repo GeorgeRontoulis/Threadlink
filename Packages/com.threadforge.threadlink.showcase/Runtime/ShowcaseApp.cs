@@ -12,6 +12,7 @@ namespace Threadforge.Threadlink.Showcase
 
     /// <summary>The Showcase gallery: a list of demos, the selected demo's controls and a shared log.</summary>
     [RequireComponent(typeof(UIDocument))]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class ShowcaseApp : MonoBehaviour
     {
         /// <summary>Command-line switch that makes a player run every demo's smoke check, write the result and quit.</summary>

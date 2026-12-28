@@ -61,6 +61,7 @@ namespace Threadforge.Threadlink.Editor
     /// <c>ProjectSettings/ThreadlinkAssetLocations.asset</c>. Changing a folder affects assets created afterwards; the
     /// Workspace moves existing ones on request.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class AssetLocations
     {
         /// <summary>The default engineering configuration folder.</summary>

@@ -7,6 +7,7 @@ namespace Threadforge.Threadlink.Showcase.Demos
     using UnityEngine.UIElements;
 
     /// <summary>Nexus transitions: preparation before presentation, failure keeps the current scene.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class ScenesDemo : ShowcaseDemo
     {
         // A project uses its generated GameScenes; this ID names a scene no Build Profile contains.

@@ -10,6 +10,7 @@ namespace Threadforge.Threadlink
     /// survives renaming a field. Sentinel saves it inside <c>[Save]</c> types; other storage can read
     /// <see cref="this[int]"/> and rebuild one with <see cref="Add"/>.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class VaultSnapshot
     {
         /// <summary>One saved field.</summary>

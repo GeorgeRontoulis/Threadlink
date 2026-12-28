@@ -1,7 +1,6 @@
 namespace Threadforge.Threadlink.Editor.Tests
 {
     using System;
-    using System.Collections.Generic;
     using System.IO;
     using System.Linq;
     using NUnit.Framework;
@@ -18,25 +17,27 @@ namespace Threadforge.Threadlink.Editor.Tests
         private AddressableAssetGroup characters;
         private ContentSettings settings;
         private AddressableAssetSettings project;
-        private List<AddressableAssetGroup> projectGroups;
         private string text,
             prefab,
             scene;
 
-        [SetUp]
-        public void SetUp()
+        [OneTimeSetUp]
+        public void ImportCatalog()
         {
-            // Addressables registers every imported group asset with the project's settings, including the
-            // temporary ones below; TearDown restores the project's group list.
             project = AddressableAssetSettingsDefaultObject.Settings;
-            projectGroups = project != null ? new List<AddressableAssetGroup>(project.groups) : null;
             folder = "Assets/ContentTests_" + Guid.NewGuid().ToString("N");
             AssetDatabase.CreateFolder("Assets", Path.GetFileName(folder));
             File.WriteAllText(folder + "/Notes.txt", "notes");
             AssetDatabase.ImportAsset(folder + "/Notes.txt");
             var source = new GameObject("Probe", typeof(BoxCollider));
-            PrefabUtility.SaveAsPrefabAsset(source, folder + "/Probe.prefab");
-            UnityEngine.Object.DestroyImmediate(source);
+            try
+            {
+                PrefabUtility.SaveAsPrefabAsset(source, folder + "/Probe.prefab");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(source);
+            }
             AssetDatabase.CopyAsset("Assets/Scenes/SampleScene.unity", folder + "/Level.unity");
             text = AssetDatabase.AssetPathToGUID(folder + "/Notes.txt");
             prefab = AssetDatabase.AssetPathToGUID(folder + "/Probe.prefab");
@@ -46,19 +47,34 @@ namespace Threadforge.Threadlink.Editor.Tests
             addressables.CreateOrMoveEntry(text, addressables.DefaultGroup);
             addressables.CreateOrMoveEntry(prefab, characters);
             addressables.CreateOrMoveEntry(scene, addressables.DefaultGroup);
-            settings = ScriptableObject.CreateInstance<ContentSettings>();
         }
 
+        [SetUp]
+        public void SetUp() => settings = ScriptableObject.CreateInstance<ContentSettings>();
+
         [TearDown]
-        public void TearDown()
+        public void TearDown() => UnityEngine.Object.DestroyImmediate(settings);
+
+        [OneTimeTearDown]
+        public void RemoveCatalog()
         {
-            UnityEngine.Object.DestroyImmediate(settings);
-            AssetDatabase.DeleteAsset(folder);
-            if (project != null && project.groups.RemoveAll(group => group == null || !projectGroups.Contains(group)) > 0)
+            if (string.IsNullOrEmpty(folder) || !AssetDatabase.IsValidFolder(folder))
+                return;
+            // Imported groups can register with the live project. Remove only our groups, before deleting them.
+            if (
+                project != null
+                && project.groups.RemoveAll(group =>
+                    group != null
+                    && AssetDatabase
+                        .GetAssetPath(group)
+                        .StartsWith(folder + "/", StringComparison.Ordinal)
+                ) > 0
+            )
             {
                 EditorUtility.SetDirty(project);
                 AssetDatabase.SaveAssetIfDirty(project);
             }
+            Assert.That(AssetDatabase.DeleteAsset(folder), Is.True, folder);
         }
 
         [Test]
@@ -88,14 +104,27 @@ namespace Threadforge.Threadlink.Editor.Tests
             Assert.That(Content.AssetsOf<Sprite>(settings), Is.Empty);
             int value = settings.Prefabs.Keys.Single().Value;
             Assert.That(value, Is.Not.Zero);
-            AssetDatabase.MoveAsset(folder + "/Probe.prefab", folder + "/Renamed.prefab");
-            rows = ContentMapping.Load(addressables, settings);
-            Assert.That(rows.All(row => row.Mapped), Is.True);
-            rows.Single(row => row.Guid == text).Mapped = false;
-            ContentMapping.Apply(rows, settings);
-            Assert.That(settings.Prefabs.Keys.Single().Value, Is.EqualTo(value), "A renamed asset keeps its ID's value.");
-            Assert.That(settings.Assets, Is.Empty, "Unticking removes the entry.");
-            Assert.That(settings.AssetTypes, Is.Empty);
+            var original = folder + "/Probe.prefab";
+            var renamed = folder + "/Renamed.prefab";
+            Assert.That(AssetDatabase.MoveAsset(original, renamed), Is.Empty);
+            try
+            {
+                rows = ContentMapping.Load(addressables, settings);
+                Assert.That(rows.All(row => row.Mapped), Is.True);
+                rows.Single(row => row.Guid == text).Mapped = false;
+                ContentMapping.Apply(rows, settings);
+                Assert.That(
+                    settings.Prefabs.Keys.Single().Value,
+                    Is.EqualTo(value),
+                    "A renamed asset keeps its ID's value."
+                );
+                Assert.That(settings.Assets, Is.Empty, "Unticking removes the entry.");
+                Assert.That(settings.AssetTypes, Is.Empty);
+            }
+            finally
+            {
+                Assert.That(AssetDatabase.MoveAsset(renamed, original), Is.Empty);
+            }
         }
 
         [Test]
@@ -119,10 +148,26 @@ namespace Threadforge.Threadlink.Editor.Tests
                 row.Mapped = true;
             ContentMapping.Apply(rows, settings);
             Assert.That(ContentValidator.Check(settings, addressables), Is.Empty);
-            characters.GetSchema<BundledAssetGroupSchema>().IncludeGUIDInCatalog = false;
-            Assert.That(ContentValidator.Check(settings, addressables).Select(issue => issue.Message), Has.Some.Contains("excludes GUIDs"));
-            addressables.RemoveAssetEntry(text);
-            Assert.That(ContentValidator.Check(settings, addressables).Select(issue => issue.Message), Has.Some.Contains("no longer addressable"));
+            var schema = characters.GetSchema<BundledAssetGroupSchema>();
+            var included = schema.IncludeGUIDInCatalog;
+            try
+            {
+                schema.IncludeGUIDInCatalog = false;
+                Assert.That(
+                    ContentValidator.Check(settings, addressables).Select(issue => issue.Message),
+                    Has.Some.Contains("excludes GUIDs")
+                );
+                addressables.RemoveAssetEntry(text);
+                Assert.That(
+                    ContentValidator.Check(settings, addressables).Select(issue => issue.Message),
+                    Has.Some.Contains("no longer addressable")
+                );
+            }
+            finally
+            {
+                schema.IncludeGUIDInCatalog = included;
+                addressables.CreateOrMoveEntry(text, addressables.DefaultGroup);
+            }
         }
     }
 }

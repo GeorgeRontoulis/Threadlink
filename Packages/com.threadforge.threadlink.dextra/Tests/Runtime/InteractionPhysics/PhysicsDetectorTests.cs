@@ -9,6 +9,7 @@ namespace Threadforge.Threadlink.Tests
     using UnityEngine;
     using UnityEngine.TestTools;
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class NativeTarget : MonoBehaviour, IInteractable
     {
         private static readonly UnityEngine.Localization.LocalizedString Use = new UnityEngine.Localization.LocalizedString("Tests", "use");

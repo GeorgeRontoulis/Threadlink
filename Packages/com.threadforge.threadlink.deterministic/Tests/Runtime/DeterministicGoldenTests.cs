@@ -6,6 +6,7 @@ namespace Threadforge.Threadlink.Tests
     /// Recorded reference values. Streams and fixed-point results are part of
     /// the replay contract: a change here breaks existing replays, lockstep sessions and seeded content.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class DeterministicGoldenTests
     {
         private readonly struct Vector

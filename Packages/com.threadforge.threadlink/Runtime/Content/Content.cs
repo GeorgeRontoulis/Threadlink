@@ -13,6 +13,7 @@ namespace Threadforge.Threadlink
     /// Content loading by generated ID: assets, prefabs (as GameObjects or their root components), Addressables scenes and
     /// labels. Addressables owns groups and delivery; the Content mapping chooses what code loads by ID.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class Content
     {
         // ---- Assets: any UnityEngine.Object ---------------------------------------------------------------------------

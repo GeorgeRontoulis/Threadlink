@@ -6,6 +6,7 @@ namespace Threadforge.Threadlink.Showcase.Demos
     using UnityEngine.UIElements;
 
     /// <summary>Sentinel accounts and capability routing.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class PlatformDemo : ShowcaseDemo
     {
         // A project uses its generated Achievements class.

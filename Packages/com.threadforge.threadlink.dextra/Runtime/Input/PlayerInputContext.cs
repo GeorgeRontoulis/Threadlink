@@ -9,6 +9,8 @@ namespace Threadforge.Threadlink
     using UnityEngine.InputSystem.Users;
 
     /// <summary>Independent per-player action clone, device pairing, composable contexts and rebindings.</summary>
+    // Returning a device or disposing its borrower ends each loan.
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class PlayerInputContext : IDisposable
     {
         private sealed class ClaimToken : IDisposable

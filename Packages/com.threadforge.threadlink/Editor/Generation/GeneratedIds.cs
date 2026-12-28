@@ -45,6 +45,7 @@ namespace Threadforge.Threadlink.Editor
     /// disappears its member stays as an [Obsolete] tombstone (recorded in a ledger next to the file), so code that still
     /// uses it warns instead of silently breaking.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class GeneratedIds
     {
         /// <summary>Where generated classes are written.</summary>

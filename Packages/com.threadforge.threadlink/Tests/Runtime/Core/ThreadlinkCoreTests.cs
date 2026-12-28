@@ -7,6 +7,7 @@ namespace Threadforge.Threadlink.Tests
     using UnityEngine;
     using UnityEngine.TestTools;
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class ThreadlinkCoreTests
     {
         private static readonly List<string> Log = new List<string>();
@@ -286,6 +287,7 @@ namespace Threadforge.Threadlink.Tests
         }
 
         [ManualRegistration]
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         public sealed class ReadyWatcher : ThreadlinkSubsystem<ReadyWatcher>
         {
             public static ThreadlinkReady? Seen;

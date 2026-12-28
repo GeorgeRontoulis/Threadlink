@@ -7,6 +7,7 @@ namespace Threadforge.Threadlink.Tests
 
     public class InteractionTests
     {
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         private sealed class Target : IInteractable
         {
             private static readonly UnityEngine.Localization.LocalizedString Use = new UnityEngine.Localization.LocalizedString("Tests", "use");

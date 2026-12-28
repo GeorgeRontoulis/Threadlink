@@ -13,6 +13,8 @@ namespace Threadforge.Threadlink
     /// The package cannot report initialization by other code, so the provider must be the only Steam API initializer;
     /// a second backend instance in the same process is refused.
     /// </remarks>
+    // Only backend shutdown can release the native owner.
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class UnitySteamworksBackend : ISteamBackend
     {
         private static UnitySteamworksBackend owner;

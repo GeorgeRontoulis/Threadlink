@@ -12,6 +12,7 @@ namespace Threadforge.Threadlink.Editor
     using UnityEngine.UIElements;
 
     /// <summary>The types a <c>[SerializeReference]</c> field can hold, and changing a field's type.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class ManagedReferenceTypes
     {
         private static readonly Dictionary<Type, List<Type>> cache = new Dictionary<Type, List<Type>>();

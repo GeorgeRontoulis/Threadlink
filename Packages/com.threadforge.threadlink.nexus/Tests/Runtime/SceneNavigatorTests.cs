@@ -18,6 +18,7 @@ namespace Threadforge.Threadlink.Tests
             public bool IsLoaded { get; set; } = true;
             public bool Presented;
             public int Released;
+            public UniTaskCompletionSource DelayedRelease;
             public bool FailPresent,
                 FailCleanup;
 
@@ -34,7 +35,7 @@ namespace Threadforge.Threadlink.Tests
                 IsLoaded = false;
                 return FailCleanup
                     ? UniTask.FromException(new Exception("cleanup"))
-                    : UniTask.CompletedTask;
+                    : DelayedRelease?.Task ?? UniTask.CompletedTask;
             }
         }
 
@@ -89,6 +90,48 @@ namespace Threadforge.Threadlink.Tests
             second.ReleaseAsync().GetAwaiter().GetResult();
             Assert.That(backend.Scenes[id].Released, Is.EqualTo(1));
             navigator.ShutdownAsync().GetAwaiter().GetResult();
+        }
+
+        [Test]
+        public void ShutdownStartsEveryReleaseAndDrainsExistingCleanupOnce()
+        {
+            var a = Guid.NewGuid();
+            var b = Guid.NewGuid();
+            var c = Guid.NewGuid();
+            var first = new UniTaskCompletionSource();
+            var second = new UniTaskCompletionSource();
+            var previous = new UniTaskCompletionSource();
+            var backend = new Backend();
+            backend.Scenes[a] = new Scene { DelayedRelease = first };
+            backend.Scenes[b] = new Scene { DelayedRelease = second };
+            backend.Scenes[c] = new Scene { DelayedRelease = previous };
+            var navigator = new SceneNavigator(backend);
+            navigator.TransitionAsync(a).GetAwaiter().GetResult();
+            var extra = navigator.HoldAsync(a).GetAwaiter().GetResult();
+            var hidden = navigator.HoldAsync(b).GetAwaiter().GetResult();
+            var pending = navigator.HoldAsync(c).GetAwaiter().GetResult().ReleaseAsync();
+            var shutdown = navigator.ShutdownAsync();
+            Assert.That(navigator.ResidentScenes, Is.Zero);
+            Assert.That(navigator.PendingCleanup, Is.EqualTo(3));
+            Assert.That(backend.Scenes[a].Presented, Is.False);
+            Assert.That(navigator.ShutdownAsync(), Is.EqualTo(shutdown));
+
+            // Complete out of order. An earlier failure cannot short-circuit the other unloads.
+            second.TrySetException(new InvalidOperationException("hidden"));
+            first.TrySetResult();
+            Assert.That(shutdown.Status, Is.EqualTo(UniTaskStatus.Pending));
+            previous.TrySetResult();
+            pending.GetAwaiter().GetResult();
+            var error = Assert.Throws<AggregateException>(() => shutdown.GetAwaiter().GetResult());
+            Assert.That(error.InnerExceptions, Has.Count.EqualTo(1));
+            Assert.That(error.InnerExceptions[0].Message, Is.EqualTo("hidden"));
+            Assert.That(navigator.PendingCleanup, Is.Zero);
+            extra.ReleaseAsync().GetAwaiter().GetResult();
+            Assert.Throws<InvalidOperationException>(
+                () => hidden.ReleaseAsync().GetAwaiter().GetResult()
+            );
+            foreach (var scene in backend.Scenes.Values)
+                Assert.That(scene.Released, Is.EqualTo(1));
         }
 
         [Test]

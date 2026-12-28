@@ -35,6 +35,7 @@ namespace Threadforge.Threadlink
     /// platform package (such as Steam) adds its provider, and capabilities route to it. Saves are per account,
     /// transactional, versioned and recoverable.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class Sentinel : ThreadlinkSubsystem<Sentinel>
     {
         private static readonly Dictionary<Capability, Type> contracts = new Dictionary<Capability, Type>

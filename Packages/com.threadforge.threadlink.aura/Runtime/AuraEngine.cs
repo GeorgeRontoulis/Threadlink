@@ -101,6 +101,8 @@ namespace Threadforge.Threadlink
 
     /// <summary>Unity Audio backend with pooled sources, explicit cue/category concurrency and retained content ownership.</summary>
     [AddComponentMenu("")]
+    // AudioZone.OnEnable and OnDisable own membership, even before the audio subsystem boots.
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal sealed class AuraEngine : MonoBehaviour, IAudioBackend
     {
         private sealed class Category

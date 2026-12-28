@@ -16,6 +16,7 @@ namespace Threadforge.Threadlink.Editor
     /// Derive from it to give a kind of designer asset (audio cues, a game's own data) its own page.
     /// </summary>
     /// <typeparam name="T">The asset type listed; subclasses are listed too.</typeparam>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public abstract class AssetBrowserPage<T> : WorkspacePage
         where T : ScriptableObject
     {

@@ -46,6 +46,7 @@ namespace Threadforge.Threadlink
     }
 
     /// <summary>Default schemas: a name-based GUID (RFC 4122 version 5) of the runtime type's stable name.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal static class VaultSchema
     {
         private static readonly Dictionary<Type, Guid> cache = new Dictionary<Type, Guid>();

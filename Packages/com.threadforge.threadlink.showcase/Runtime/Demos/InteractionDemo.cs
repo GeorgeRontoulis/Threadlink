@@ -11,6 +11,7 @@ namespace Threadforge.Threadlink.Showcase.Demos
     public sealed class InteractionDemo : ShowcaseDemo
     {
         /// <summary>A chest: an Interactable with a prompt and an awaited interaction.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         public sealed class ShowcaseChest : Interactable
         {
             /// <summary>Whether the chest is open.</summary>

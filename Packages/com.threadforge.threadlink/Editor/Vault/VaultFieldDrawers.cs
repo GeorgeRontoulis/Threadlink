@@ -50,6 +50,7 @@ namespace Threadforge.Threadlink.Editor
     /// generated name, such as <c>Health</c>. The names are read again after the project changes.
     /// </summary>
     [InitializeOnLoad]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal static class VaultFieldLabels
     {
         private static readonly int MainThread = System.Threading.Thread.CurrentThread.ManagedThreadId;

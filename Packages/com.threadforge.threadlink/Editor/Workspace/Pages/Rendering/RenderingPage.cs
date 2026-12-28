@@ -12,6 +12,7 @@ namespace Threadforge.Threadlink.Editor
     using Object = UnityEngine.Object;
 
     /// <summary>The project's render pipeline: packages, the default and per-quality-level pipeline assets, and their folders.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class RenderingPage : WorkspacePage
     {
         private static AddRequest installing;

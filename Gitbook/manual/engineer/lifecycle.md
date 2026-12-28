@@ -6,6 +6,12 @@ Call `Retain(resource)` in `OnSubsystemBoot` or `OnSubsystemInit` for a subscrip
 
 Keep scene, short-lived operation and replaceable resources in a narrower scope. Dispose them as soon as the owner changes or the operation ends. A nested test session must finish before the outer session can add subsystems.
 
+## Static state
+
+Choose a lifetime for each static field when Play Mode can start without a domain reload. Use `AutoStaticsCleanup` on a partial type for temporary play state. Use `NoAutoStaticsCleanup` for immutable definitions, editor registrations and state with an explicit reset owner. The attributes live in `Unity.Scripting.LifecycleManagement`.
+
+Dispose subscriptions, device loans, scene holds and native resources through their owners. A field reset alone cannot return them. Threadlink unlinks subsystems when the session ends and keeps generated factories available for the next session. Editor caches of generated names and schemas follow the loaded code. Verify teardown by entering Play Mode twice with domain reload disabled.
+
 ## Scene objects
 
 The Threadlink core owns every subsystem for the session (see [Architecture](architecture.md)). Inside game objects, bind what you subscribe to or load to the object that needs it: the subscription or the content is released when that object is destroyed, so a destroyed component never receives events or keeps content loaded.
@@ -36,4 +42,4 @@ public sealed class CoinLabel : MonoBehaviour
 | `VaultAnimationEvents.Subscribe(owner, callback)` | The animation-event listener. |
 | `channel.Subscribe(owner, callback)`, `reference.Subscribe(owner, callback)` | With SOAP: the listener of an event channel or a Vault reference ([SOAP](soap.md)). |
 
-Without an owner, the call returns what you release yourself: dispose the `SubscriptionToken`, the responder, the `ResourceRequest` or the `VaultInstance`, usually with `using` or in `OnDestroy`. Whatever is still held when the session ends is released with it.
+Without an owner, the call returns what you release yourself: dispose the `SubscriptionToken`, the responder, the `ResourceRequest` or the `VaultInstance`, usually with `using` or in `OnDestroy`. A content request you keep past shutdown produces a warning. Dispose it while its owner is active, or await `ReleaseAsync()` when the next operation depends on cleanup finishing.

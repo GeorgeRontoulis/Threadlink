@@ -291,6 +291,8 @@ namespace Threadforge.Threadlink
             Path.Combine(Application.persistentDataPath, "Threadlink", "Input", "player-" + player + ".json");
 
         /// <summary>Screens: UI that opens on a layer, takes focus and blocks gameplay input until it closes.</summary>
+        // Dextra clears the panel override during shutdown.
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         public static class Screens
         {
             /// <summary>Number of open screens.</summary>

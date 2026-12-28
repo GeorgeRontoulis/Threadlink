@@ -18,6 +18,8 @@ namespace Threadforge.Threadlink
     /// asset. Subsystems read <see cref="Current"/>; without an asset they use the defaults.
     /// </summary>
     /// <typeparam name="T">The deriving settings class.</typeparam>
+    // Preloaded assets and the hidden defaults object are reused across play sessions.
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public abstract class ThreadlinkSettings<T> : ThreadlinkSettings
         where T : ThreadlinkSettings<T>
     {

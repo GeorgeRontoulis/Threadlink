@@ -4,6 +4,7 @@ namespace Threadforge.Threadlink
     using System;
     using System.Collections.Generic;
     using System.Threading;
+    using UnityEngine.Pool;
 
     /// <summary>Independent presentation layers.</summary>
     public enum ScreenLayer
@@ -42,42 +43,33 @@ namespace Threadforge.Threadlink
 
     internal static class ScreenListeners
     {
-        private static readonly System.Collections.Generic.List<IScreenBackHandler> handlers = new System.Collections.Generic.List<IScreenBackHandler>();
-
+        // A listener can open another screen. Keep the outer dispatch stable until it returns.
         internal static bool Back(UnityEngine.GameObject screen)
         {
             if (screen == null)
                 return false;
+            using var lease = ListPool<IScreenBackHandler>.Get(out var handlers);
             screen.GetComponents(handlers);
-            try
-            {
-                foreach (var handler in handlers)
-                    if (handler.OnBack())
-                        return true;
-                return false;
-            }
-            finally
-            {
-                handlers.Clear();
-            }
+            foreach (var handler in handlers)
+                if (handler.OnBack())
+                    return true;
+            return false;
         }
-
-        private static readonly System.Collections.Generic.List<IScreenListener> found = new System.Collections.Generic.List<IScreenListener>();
 
         internal static void Visible(UnityEngine.GameObject screen, bool visible)
         {
+            using var lease = ListPool<IScreenListener>.Get(out var found);
             screen.GetComponents(found);
             foreach (var listener in found)
                 listener.OnScreenVisible(visible);
-            found.Clear();
         }
 
         internal static void Focused(UnityEngine.GameObject screen, bool focused)
         {
+            using var lease = ListPool<IScreenListener>.Get(out var found);
             screen.GetComponents(found);
             foreach (var listener in found)
                 listener.OnScreenFocused(focused);
-            found.Clear();
         }
     }
 

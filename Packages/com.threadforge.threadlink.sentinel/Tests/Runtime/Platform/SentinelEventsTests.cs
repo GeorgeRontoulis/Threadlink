@@ -8,6 +8,7 @@ namespace Threadforge.Threadlink.Tests
     public sealed class SentinelEventsTests
     {
         [ManualRegistration]
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         public sealed class Watcher : ThreadlinkSubsystem<Watcher>
         {
             public static readonly List<AccountChanged> Accounts = new List<AccountChanged>();

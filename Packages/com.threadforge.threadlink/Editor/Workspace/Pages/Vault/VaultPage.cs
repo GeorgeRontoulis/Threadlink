@@ -13,6 +13,7 @@ namespace Threadforge.Threadlink.Editor
     /// The Vault browser: every definition asset in the project, searchable and grouped by type, with the selected one's
     /// Inspector beside the list. Create, duplicate, ping and delete definitions here.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class VaultPage : WorkspacePage, IFillsWorkspace
     {
         /// <summary>Where new definitions go when none is selected.</summary>

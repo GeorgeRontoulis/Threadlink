@@ -8,6 +8,8 @@ namespace Threadforge.Threadlink
     using UnityEngine.SceneManagement;
 
     /// <summary>Loads Build Profile scenes additively and presents them by activating their roots.</summary>
+    // Build Profile paths are registered for the lifetime of the loaded code.
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal sealed partial class BuildSceneBackend : ISceneBackend
     {
         private readonly Dictionary<Guid, string> scenes = new Dictionary<Guid, string>();

@@ -10,6 +10,7 @@ namespace Threadforge.Threadlink.Starter
     public static class StarterInput
     {
         /// <summary>Action maps.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         public static class Maps
         {
             /// <summary>The Gameplay map.</summary>
@@ -20,6 +21,7 @@ namespace Threadforge.Threadlink.Starter
         }
 
         /// <summary>Gameplay actions.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         public static class Gameplay
         {
             /// <summary>Movement on the ground plane.</summary>
@@ -33,6 +35,7 @@ namespace Threadforge.Threadlink.Starter
         }
 
         /// <summary>UI actions.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         public static class UI
         {
             /// <summary>Close the current screen.</summary>

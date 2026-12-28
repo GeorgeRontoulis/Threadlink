@@ -2,6 +2,12 @@
 
 All notable changes to this package are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.7.1]
+
+### Fixed
+
+- Shutdown starts unloading every remaining scene before waiting for native cleanup. All pending unloads are awaited, and failures are reported together.
+
 ## [5.7.0]
 
 Requires Unity 6000.7.

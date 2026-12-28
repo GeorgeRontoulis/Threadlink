@@ -12,6 +12,7 @@ namespace Threadforge.Threadlink.Tests
     public sealed class DextraEventsTests
     {
         [ManualRegistration]
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         public sealed class Watcher : ThreadlinkSubsystem<Watcher>
         {
             public static readonly List<PlayerJoined> Joined = new List<PlayerJoined>();

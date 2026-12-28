@@ -21,6 +21,8 @@ namespace Threadforge.Threadlink
     /// - old generations remain valid for readers that already observed them;
     /// - logical deletion is a pointer tombstone, not destructive deletion.
     /// </summary>
+    // The process owns file locks and pending publications across session boundaries.
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal sealed class LocalSaveStore : IDisposable
     {
         internal const string DELETED = "@deleted";

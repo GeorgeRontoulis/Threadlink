@@ -32,6 +32,8 @@ namespace Threadforge.Threadlink
     /// thread.
     /// </remarks>
     [CreateAssetMenu(menuName = "Threadlink/Vault", order = 10)]
+    // The editor installs the legacy reader at code load.
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class Vault : VaultAuthoring
     {
         // Parent chains deeper than this are treated as cycles.

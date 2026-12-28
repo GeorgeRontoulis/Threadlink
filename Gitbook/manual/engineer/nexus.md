@@ -24,6 +24,8 @@ public sealed class Portal : MonoBehaviour
 | `Nexus.AddTransitionStep(prepare, committed)` | Joins every transition: `prepare` runs after the next scene loads and before it is shown (failing it keeps the current scene); `committed` runs after presentation. Dispose to leave. |
 | `Nexus.UseCurtain(ISceneCurtain)` | Covers every transition: the curtain closes before the next scene loads and opens after presentation or failure. One at a time; dispose to remove it. `FadeCurtain` is a ready-made colour fade. |
 
+When the session ends, Nexus closes admission and cancels queued transitions. After the active transition leaves the navigation gate, Nexus hides the current scene and starts releasing all remaining scenes together, including hidden holds. `SceneNavigator.ShutdownAsync()` waits for all cleanup, including unloads already in progress, and reports failures together.
+
 ## Scene IDs
 
 Threadlink generates `GameScenes` from the scenes in the active Build Profile (see [Generated IDs](editor-tooling.md#generated-ids)); it regenerates when the scene list changes. A `SceneId` is the scene asset's GUID plus its path, so moving or renaming a scene keeps references working. The generated class registers the scenes' current paths with `Nexus.AddScenes` before the first scene loads. Designer data uses a `SceneReference` field, which stores the same ID and shows a scene picker; `IsAssigned` tells whether one was chosen. A scene that is not in the active Build Profile fails the transition and the current scene stays.

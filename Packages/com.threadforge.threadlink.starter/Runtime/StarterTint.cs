@@ -6,7 +6,8 @@ namespace Threadforge.Threadlink.Starter
     /// pipeline-specific material assets. Replace with authored materials in a real project.</summary>
     [ExecuteAlways]
     [RequireComponent(typeof(Renderer))]
-    public sealed class StarterTint : MonoBehaviour
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public sealed partial class StarterTint : MonoBehaviour
     {
         private static Material template;
 

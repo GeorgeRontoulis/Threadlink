@@ -4,6 +4,8 @@ namespace Threadforge.Threadlink.Starter
 
     /// <summary>Moves the bootstrap scene's single camera and listener to the presented scene's anchor.</summary>
     [DisallowMultipleComponent]
+    // ResetSession and OnDestroy own the reference on all runtimes.
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class StarterCameraRig : MonoBehaviour
     {
         private static StarterCameraRig instance;

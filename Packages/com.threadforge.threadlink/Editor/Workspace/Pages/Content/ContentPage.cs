@@ -11,6 +11,7 @@ namespace Threadforge.Threadlink.Editor
     /// The Content mapping: tick the Addressables entries game code loads by ID, then Apply. Addressables owns groups,
     /// addresses, labels and delivery; this page only decides which entries get generated IDs.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class ContentPage : WorkspacePage
     {
         private static string filter = string.Empty;

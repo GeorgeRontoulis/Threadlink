@@ -9,6 +9,8 @@ namespace Threadforge.Threadlink
     /// working. Fields of this type show a dropdown of the project's Vault fields.
     /// </summary>
     [Serializable]
+    // The editor registers the name resolver at code load.
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public struct VaultField : IEquatable<VaultField>
     {
         [SerializeField]

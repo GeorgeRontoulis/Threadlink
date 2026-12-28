@@ -9,6 +9,7 @@ namespace Threadforge.Threadlink
     /// </summary>
     internal sealed class InputBlocker : IInputBlocker
     {
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         private sealed class Nothing : IDisposable
         {
             internal static readonly Nothing Instance = new Nothing();

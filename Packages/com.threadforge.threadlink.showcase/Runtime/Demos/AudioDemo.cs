@@ -7,6 +7,7 @@ namespace Threadforge.Threadlink.Showcase.Demos
     using UnityEngine.UIElements;
 
     /// <summary>Aura cues, categories, fades and the music channel.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class AudioDemo : ShowcaseDemo
     {
         // A project uses its generated AudioCategories; the Showcase cannot assume a project's categories.

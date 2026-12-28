@@ -7,6 +7,7 @@ namespace Threadforge.Threadlink.Tests
     using UnityEngine;
     using UnityEngine.TestTools;
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class AuraEventsTests
     {
         private static readonly AudioCategory Category = new AudioCategory("Events Test");

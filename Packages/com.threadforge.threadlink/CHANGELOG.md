@@ -2,6 +2,13 @@
 
 All notable changes to this package are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.7.1]
+
+### Fixed
+
+- Static state now declares its lifetime for Play Mode with domain reload disabled, including editor registrations, shared definitions and explicitly disposed sessions.
+- Session shutdown no longer reports requests awaiting backend cleanup as held. They stay visible in the Runtime monitor until cleanup completes.
+
 ## [5.7.0]
 
 ### Changed

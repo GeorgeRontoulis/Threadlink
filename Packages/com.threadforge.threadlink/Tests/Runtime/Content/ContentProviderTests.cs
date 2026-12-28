@@ -205,6 +205,29 @@ namespace Threadforge.Threadlink.Tests
             Assert.That(provider.GetHistory()[1].RequestId, Is.EqualTo(5));
         }
 
+        [Test]
+        public void SessionEndReportsOnlyContentThatStillHasAnOwner()
+        {
+            var backend = new Backend();
+            var provider = Provider(backend);
+            var held = provider.LoadAsync(id).GetAwaiter().GetResult();
+            var disposing = provider.LoadAsync(id).GetAwaiter().GetResult();
+            var gate = new UniTaskCompletionSource();
+            backend.Acquired[1].Cleanup = gate.Task;
+            var release = disposing.ReleaseAsync();
+            var warnings = new List<string>();
+            ContentLibrary.ReportHeldRequests(provider, warnings.Add);
+            Assert.That(warnings, Has.Count.EqualTo(1));
+            Assert.That(provider.OutstandingRequests, Is.EqualTo(2));
+            held.Dispose();
+            warnings.Clear();
+            ContentLibrary.ReportHeldRequests(provider, warnings.Add);
+            Assert.That(warnings, Is.Empty);
+            gate.TrySetResult();
+            release.GetAwaiter().GetResult();
+            Assert.That(provider.OutstandingRequests, Is.Zero);
+        }
+
         [UnityTest]
         public IEnumerator AsynchronousReleaseRemainsObservableUntilNativeCompletion()
         {

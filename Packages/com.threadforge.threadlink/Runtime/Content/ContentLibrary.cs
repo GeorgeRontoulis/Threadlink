@@ -4,12 +4,11 @@ namespace Threadforge.Threadlink
     using System.Collections.Generic;
 
     /// <summary>The session's content loading: one provider over every generated catalog.</summary>
+    // Code registrations last until code unload. Each session builds its own provider and catalog.
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal sealed partial class ContentLibrary : ThreadlinkSubsystem<ContentLibrary>
     {
         private static readonly Dictionary<Guid, ContentEntry> entries = new Dictionary<Guid, ContentEntry>();
-
-        /// <summary>Replaces the Addressables backend in tests.</summary>
-        internal static Func<IContentBackend> BackendOverride;
 
         private ContentCatalog catalog;
 
@@ -62,17 +61,31 @@ namespace Threadforge.Threadlink
             foreach (var entry in entries.Values)
                 all[entry.Identity] = entry;
             catalog = new ContentCatalog(all.Values);
-            Provider = new ContentProvider(catalog, BackendOverride?.Invoke() ?? new AddressablesBackend());
+            UseBackend(null);
         }
 
         internal void UseBackend(IContentBackend backend) =>
-            Provider = new ContentProvider(catalog, backend ?? BackendOverride?.Invoke() ?? new AddressablesBackend());
+            Provider = new ContentProvider(catalog, backend ?? new AddressablesBackend());
 
         // After every subsystem has deinitialized and released what it held.
-        protected override void OnSubsystemShutdown()
+        protected override void OnSubsystemShutdown() =>
+            ReportHeldRequests(Provider, UnityEngine.Debug.LogWarning);
+
+        internal static void ReportHeldRequests(ContentProvider provider, Action<string> warn)
         {
-            foreach (var status in Provider.GetOutstanding())
-                UnityEngine.Debug.LogWarning("Threadlink: content " + status.ContentId.ToString("D") + " (" + status.Kind + ") was still held when the session ended.");
+            foreach (var status in provider.GetOutstanding())
+            {
+                // A released scene can still be waiting for Unity to finish its native unload.
+                if (status.State == RequestState.Releasing)
+                    continue;
+                warn(
+                    "Threadlink: content "
+                        + status.ContentId.ToString("D")
+                        + " ("
+                        + status.Kind
+                        + ") was still held when the session ended."
+                );
+            }
         }
 
         public override void Report(MonitorReport report)

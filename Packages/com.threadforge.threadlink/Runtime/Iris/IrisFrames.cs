@@ -39,6 +39,8 @@ namespace Threadforge.Threadlink
     }
 
     /// <summary>Inserts Iris's frame markers into Unity's PlayerLoop while Iris is linked.</summary>
+    // Install and Uninstall update the flag together with the actual player loop.
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal static class IrisFrames
     {
         private sealed class UpdateMarker { }

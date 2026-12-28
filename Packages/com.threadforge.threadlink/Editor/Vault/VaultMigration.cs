@@ -16,6 +16,7 @@ namespace Threadforge.Threadlink.Editor
     /// Migration</b> in a Vault's Inspector or <b>Migrate All</b> on the Vault page.
     /// </summary>
     [InitializeOnLoad]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal static class VaultMigration
     {
         // A 4.1 entry: an item of the fields list that starts with the field's name. Version 2 items start with "key".

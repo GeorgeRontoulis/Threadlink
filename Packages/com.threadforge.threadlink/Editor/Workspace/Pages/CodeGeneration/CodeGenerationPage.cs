@@ -11,6 +11,7 @@ namespace Threadforge.Threadlink.Editor
     /// Every code generator in one place: generated IDs and where they come from, the project's ID domains, content
     /// catalogs and subsystem registration.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class CodeGenerationPage : WorkspacePage
     {
         private const string OwnEnumeration = "Its own enumeration";

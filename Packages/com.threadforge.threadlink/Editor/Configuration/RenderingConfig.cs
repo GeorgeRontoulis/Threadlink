@@ -11,6 +11,7 @@ namespace Threadforge.Threadlink.Editor
     using Object = UnityEngine.Object;
 
     /// <summary>A scriptable render pipeline package the Workspace can install and create assets for.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class RenderPipelineKind
     {
         private readonly string assetTypeName;
@@ -142,6 +143,7 @@ namespace Threadforge.Threadlink.Editor
     }
 
     /// <summary>The render pipeline assets the project uses: the default pipeline and its global settings.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class RenderingConfigSource : ConfigSource
     {
         /// <summary>Where new pipeline and renderer assets are created.</summary>

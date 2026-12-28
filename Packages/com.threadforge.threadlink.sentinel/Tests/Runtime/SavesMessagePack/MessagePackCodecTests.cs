@@ -6,6 +6,7 @@ namespace Threadforge.Threadlink.Tests
     using NUnit.Framework;
 
     [GeneratedMessagePackResolver]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal partial class CodecTestResolver { }
 
     [MessagePackObject]

@@ -17,6 +17,7 @@ namespace Threadforge.Threadlink.Editor
     /// Every Threadlink package in one place: what each does, what is installed, and one-click install, update, removal,
     /// sample import and the Showcase.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class HubPage : WorkspacePage
     {
         /// <summary>The Showcase package.</summary>

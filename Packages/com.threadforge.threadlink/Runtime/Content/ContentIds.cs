@@ -130,6 +130,8 @@ namespace Threadforge.Threadlink
     /// <c>ContentPrefabs</c> and <c>ContentScenes</c> register their entries' asset names in the Editor and in development
     /// builds. Release builds carry no names: an ID then prints its kind and value.
     /// </summary>
+    // Generated ID names describe the loaded code and are safe to reuse between sessions.
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class ContentNames
     {
         private static readonly Dictionary<long, string> names = new Dictionary<long, string>();

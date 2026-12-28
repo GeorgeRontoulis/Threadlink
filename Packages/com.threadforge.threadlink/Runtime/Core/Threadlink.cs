@@ -11,6 +11,8 @@ namespace Threadforge.Threadlink
     /// in two phases. <see cref="Iris"/> boots and initializes first; then every other subsystem boots, then every one
     /// initializes. Shutdown mirrors it. Code in Awake and Start can use any subsystem directly.
     /// </summary>
+    // Dispose tears down the current session before registration and before code unload.
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed partial class Threadlink : IMonitorable, IDisposable
     {
         private sealed class Registration

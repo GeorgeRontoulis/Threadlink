@@ -1,6 +1,6 @@
 {
   "name": "com.threadforge.threadlink.starter",
-  "version": "5.7.0",
+  "version": "5.7.1",
   "displayName": "Threadlink Starter",
   "description": "A small complete game on Threadlink: menu and gameplay scenes, saves with recovery, settings with rebinding, audio and screens.",
   "unity": "6000.7",
@@ -19,11 +19,11 @@
   "changelogUrl": "https://github.com/GeorgeRontoulis/Threadlink/blob/main/Packages/com.threadforge.threadlink.starter/CHANGELOG.md",
   "licensesUrl": "https://github.com/GeorgeRontoulis/Threadlink/blob/main/Packages/com.threadforge.threadlink.starter/LICENSE.md",
   "dependencies": {
-    "com.threadforge.threadlink": "5.7.0",
-    "com.threadforge.threadlink.nexus": "5.7.0",
-    "com.threadforge.threadlink.aura": "5.7.0",
-    "com.threadforge.threadlink.dextra": "5.7.0",
-    "com.threadforge.threadlink.sentinel": "5.7.0",
+    "com.threadforge.threadlink": "5.7.1",
+    "com.threadforge.threadlink.nexus": "5.7.1",
+    "com.threadforge.threadlink.aura": "5.7.1",
+    "com.threadforge.threadlink.dextra": "5.7.1",
+    "com.threadforge.threadlink.sentinel": "5.7.1",
     "com.unity.localization": "2.0.0"
   },
   "samples": [

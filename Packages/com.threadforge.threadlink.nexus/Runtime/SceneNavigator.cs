@@ -363,23 +363,19 @@ namespace Threadforge.Threadlink
                     }
                 current = null;
                 PresentedScene = Guid.Empty;
-                var remaining = new List<Entry>(entries.Values);
-                foreach (var entry in remaining)
+                // Snapshot both sets. Releases can finish synchronously, and there may be no next frame on quit.
+                var cleanup = new List<UniTask>(releasing.Count + entries.Count);
+                foreach (var pending in releasing)
+                    cleanup.Add(pending.Release.Value);
+                foreach (var entry in new List<Entry>(entries.Values))
                 {
                     entry.Claims = 1;
-                    try
-                    {
-                        await ReleaseAsync(entry);
-                    }
-                    catch (Exception error)
-                    {
-                        errors.Add(error);
-                    }
+                    cleanup.Add(ReleaseAsync(entry));
                 }
-                foreach (var pending in new List<Entry>(releasing))
+                foreach (var release in cleanup)
                     try
                     {
-                        await pending.Release.Value;
+                        await release;
                     }
                     catch (Exception error)
                     {

@@ -332,6 +332,7 @@ namespace Threadforge.Threadlink.Tests
         }
 
         [ManualRegistration]
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         public sealed class SteamWatcher : ThreadlinkSubsystem<SteamWatcher>
         {
             public static readonly List<string> Heard = new List<string>();
